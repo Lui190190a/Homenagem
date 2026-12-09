@@ -5,17 +5,18 @@
   identidades individuais das cartas. Para voltar ao visual anterior, remova
   o <link> deste arquivo em index.html e canvas.html.
 
-  Vocabulário: folha quadriculada, caneta azul, margem vermelha de caderno,
-  marca-texto amarelo. O amarelo e o vermelho aparecem só em detalhes.
+  Vocabulário: folha quadriculada, caneta violeta, margem coral de caderno,
+  post-it pêssego. As cores saem das próprias cartas (berinjela, pêssego,
+  lavanda), para a casca e as cartas parecerem da mesma turma.
 */
 
 :root {
-  --folha: #f0f3f1;
-  --grade: rgba(104, 146, 196, .2);
-  --grafite: #1d2230;
-  --caneta: #2540c8;
-  --margem: #e2525c;
-  --marca: #f4e04d;
+  --folha: #f3f1f6;
+  --grade: rgba(120, 104, 168, .16);
+  --grafite: #251f33;
+  --caneta: #4a3aa7;
+  --margem: #e5826a;
+  --marca: #f5c08f;
 
   --display: "Bricolage Grotesque", "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
   --hand: "Kalam", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
@@ -51,11 +52,11 @@ body { background: var(--folha); }
 /* ---------- Telas de pergunta e de carta (cenários escuros por pessoa) ---------- */
 .eyebrow { font-size: 15px; font-weight: 600; }
 .gate-content { width: min(100% - 40px, 760px); }
-.gate-content h2 { margin-bottom: 36px; font: 800 clamp(40px, 5.6vw, 72px)/.98 var(--display); font-stretch: 85%; letter-spacing: -.045em; }
+.gate-content h2 { margin-bottom: 36px; font: 800 clamp(40px, 5.6vw, 72px)/.98 var(--display); font-stretch: 92%; letter-spacing: -.03em; }
 .gate-content h2 em { font-style: normal; font-weight: 400; color: inherit; opacity: .72; }
 .question-label { font: 600 18px/1.4 var(--display); }
 .answer-field-wrap input { font: 500 16px var(--display); }
-.paper-content h2 { font: 800 clamp(30px, 4.4vw, 46px)/1.05 var(--display); font-stretch: 85%; letter-spacing: -.04em; }
+.paper-content h2 { font: 800 clamp(30px, 4.4vw, 46px)/1.05 var(--display); font-stretch: 92%; letter-spacing: -.025em; }
 
 /* ---------- HOME ---------- */
 .home-view {
@@ -102,8 +103,8 @@ body { background: var(--folha); }
   margin: 0;
   color: var(--grafite);
   font: 800 clamp(58px, 9.6vw, 140px)/.9 var(--display);
-  font-stretch: 82%;
-  letter-spacing: -.05em;
+  font-stretch: 92%;
+  letter-spacing: -.035em;
   text-wrap: balance;
   animation: h1-in .6s .05s both;
 }
@@ -117,7 +118,7 @@ body { background: var(--folha); }
 @keyframes pen-write { to { clip-path: inset(-12% 0 -12% 0); } }
 @keyframes pen-draw { to { stroke-dashoffset: 0; } }
 
-.hero-description { max-width: 34ch; margin: 40px 0 28px; color: rgba(29, 34, 48, .8); font: 400 clamp(17px, 1.6vw, 20px)/1.5 var(--display); animation: none; }
+.hero-description { max-width: 34ch; margin: 40px 0 28px; color: rgba(37, 31, 51, .8); font: 400 clamp(17px, 1.6vw, 20px)/1.5 var(--display); animation: none; }
 .scroll-cue { color: var(--grafite); font: 700 16px var(--display); letter-spacing: 0; text-transform: none; animation: none; }
 .scroll-cue:hover { color: var(--caneta); }
 .scroll-cue-icon { width: 36px; height: 36px; border: 2px solid var(--grafite); animation: none; }
@@ -132,7 +133,7 @@ body { background: var(--folha); }
   transform: translate(86px, -150px) rotate(6deg);
   z-index: 2;
   animation: none;
-  box-shadow: 0 14px 22px -14px rgba(29, 34, 48, .45);
+  box-shadow: 0 14px 22px -14px rgba(37, 31, 51, .45);
 }
 .paper-front {
   width: 240px; height: 310px; padding: 40px 22px 22px 54px;
@@ -142,18 +143,18 @@ body { background: var(--folha); }
   animation: none;
   box-shadow: 8px 8px 0 var(--grafite);
 }
-.paper-front::before { opacity: 1; background: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(37, 64, 200, .18) 27px 28px); }
+.paper-front::before { opacity: 1; background: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(74, 58, 167, .18) 27px 28px); }
 .paper-front::after { content: ""; position: absolute; left: 36px; top: 0; bottom: 0; width: 2px; background: var(--margem); opacity: .6; }
-.paper-tape { background: rgba(37, 64, 200, .2); }
-.paper-small { color: rgba(29, 34, 48, .65); font: 500 14px var(--display); letter-spacing: 0; }
+.paper-tape { background: rgba(74, 58, 167, .2); }
+.paper-small { color: rgba(37, 31, 51, .65); font: 500 14px var(--display); letter-spacing: 0; }
 .paper-script { margin-top: 38px; color: var(--caneta); font: 700 38px/1 var(--hand); }
-.paper-date { color: rgba(29, 34, 48, .65); font: 500 14px var(--display); letter-spacing: 0; }
+.paper-date { color: rgba(37, 31, 51, .65); font: 500 14px var(--display); letter-spacing: 0; }
 .paper-scribble { display: none; }
 
 /* ---------- Cartas ---------- */
 .roster-section { padding: 40px 0 96px; }
-.section-heading h2 { font: 800 clamp(40px, 5.6vw, 80px)/.95 var(--display); font-stretch: 85%; letter-spacing: -.045em; color: var(--grafite); }
-.section-aside { color: rgba(29, 34, 48, .72); font: 500 16px/1.4 var(--display); }
+.section-heading h2 { font: 800 clamp(40px, 5.6vw, 80px)/.95 var(--display); font-stretch: 92%; letter-spacing: -.03em; color: var(--grafite); }
+.section-aside { color: rgba(37, 31, 51, .72); font: 500 16px/1.4 var(--display); }
 .people-grid { gap: 28px; }
 .person-card {
   min-height: 280px;
@@ -162,16 +163,16 @@ body { background: var(--folha); }
   box-shadow: none;
   transition: transform .22s ease, box-shadow .22s ease;
 }
-.person-card:hover { transform: translate(-3px, -4px); border-color: var(--grafite); box-shadow: 6px 7px 0 var(--caneta); }
+.person-card:hover { transform: translate(-3px, -4px); border-color: var(--grafite); box-shadow: 6px 7px 0 var(--margem); }
 .person-card:focus-visible { outline: 3px solid var(--caneta); outline-offset: 4px; }
 .person-card:nth-child(even) { margin-top: 40px; }
 .card-flag { color: rgba(244, 240, 230, .85); font: 600 14px var(--display); letter-spacing: 0; text-transform: none; }
-.card-main h3 { font: 800 clamp(32px, 3.4vw, 44px)/.98 var(--display); font-stretch: 85%; letter-spacing: -.04em; }
+.card-main h3 { font: 800 clamp(32px, 3.4vw, 44px)/.98 var(--display); font-stretch: 92%; letter-spacing: -.025em; }
 .card-main p { font: 400 15px/1.5 var(--display); }
 .card-bottomline { font: 500 14px/1.3 var(--display); letter-spacing: 0; text-transform: none; }
 .card-open { border-width: 2px; }
 
-.home-footer { min-height: 76px; border-top: 2px solid var(--grafite); color: rgba(29, 34, 48, .8); font: 500 15px var(--display); letter-spacing: 0; text-transform: none; }
+.home-footer { min-height: 76px; border-top: 2px solid var(--grafite); color: rgba(37, 31, 51, .8); font: 500 15px var(--display); letter-spacing: 0; text-transform: none; }
 .home-footer .canvas-link { color: var(--caneta); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .home-footer .canvas-link:hover, .home-footer .canvas-link:focus-visible { color: var(--grafite); }
 
@@ -186,10 +187,10 @@ body { background: var(--folha); }
 }
 .canvas-back { color: var(--grafite); font: 700 16px var(--display); letter-spacing: 0; text-transform: none; }
 .canvas-back:focus-visible, .canvas-page a:focus-visible { outline: 3px solid var(--caneta); outline-offset: 4px; }
-.canvas-heading h1 { color: var(--grafite); font: 800 clamp(52px, 9vw, 120px)/.9 var(--display); font-stretch: 82%; letter-spacing: -.05em; }
-.canvas-heading > p:not(.eyebrow):not(.canvas-status) { color: rgba(29, 34, 48, .8); font-size: 18px; line-height: 1.5; }
+.canvas-heading h1 { color: var(--grafite); font: 800 clamp(52px, 9vw, 120px)/.9 var(--display); font-stretch: 92%; letter-spacing: -.035em; }
+.canvas-heading > p:not(.eyebrow):not(.canvas-status) { color: rgba(37, 31, 51, .8); font-size: 18px; line-height: 1.5; }
 .canvas-status { color: var(--grafite); font-size: 15px; font-weight: 500; }
-.canvas-workspace { background: var(--grafite); border: 2px solid var(--grafite); border-radius: 8px; box-shadow: 8px 8px 0 var(--caneta); }
+.canvas-workspace { background: var(--grafite); border: 2px solid var(--grafite); border-radius: 8px; box-shadow: 8px 8px 0 var(--margem); }
 .tool-button { font-size: 14px; font-weight: 600; }
 .tool-button:hover:not(:disabled) { border-color: var(--marca); }
 .tool-button.is-active { color: var(--grafite); border-color: var(--marca); background: var(--marca); }
