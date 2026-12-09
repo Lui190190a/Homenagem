@@ -365,3 +365,25 @@ h1, h2, p { margin-top: 0; }
 .letter-view[data-person-id="cosmos"] .letter-decoration-one { color:#efb59e; }
 .letter-view[data-person-id="cosmos"] .letter-decoration-two { color:#a8d4cf; }
 @media(max-width:620px) { .person-card[data-person-id="cosmos"]::after {right:20px;width:112px;height:132px;} .madu-card-art {right:33px;transform:scale(.88);} }
+
+/* A identidade da Madu acompanha a pergunta e a leitura da carta. */
+.madu-scene-art { position:absolute;z-index:0;right:clamp(12px,6vw,100px);bottom:clamp(25px,8vh,90px);width:clamp(210px,32vw,390px);opacity:.56;pointer-events:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.2));transform:rotate(-5deg); }
+.madu-scene-art svg { display:block;width:100%;height:auto;overflow:visible; }
+.gate-view[data-person-id="cosmos"] .madu-scene-art { right:clamp(10px,7vw,110px);bottom:4vh;width:clamp(190px,30vw,340px);opacity:.42; }
+.letter-view[data-person-id="cosmos"] .madu-scene-art { right:clamp(4px,5vw,70px);bottom:2vh;width:clamp(175px,25vw,290px);opacity:.28; }
+.gate-view[data-person-id="cosmos"] .gate-content { text-shadow:0 2px 20px rgba(22,20,32,.16); }
+.gate-view[data-person-id="cosmos"] .gate-symbol { border-radius:18px 50% 50%;transform:rotate(-8deg);background:linear-gradient(145deg,rgba(255,206,182,.12),rgba(181,164,218,.1)); }
+.gate-view[data-person-id="cosmos"] .gate-eyebrow { color:#f3c0a7; }
+.gate-view[data-person-id="cosmos"] .question-label { color:#f5d9c6; }
+.gate-view[data-person-id="cosmos"] .answer-field-wrap input { border-color:rgba(231,202,222,.45);background:rgba(26,24,40,.5); }
+.gate-view[data-person-id="cosmos"] .answer-field-wrap input:focus { border-color:#efb99e;box-shadow:0 0 0 4px rgba(239,185,158,.16); }
+.gate-view[data-person-id="cosmos"] .unlock-button { border-color:#efb99e;color:#34283c;background:linear-gradient(100deg,#efb99e,#d9c3e9 58%,#b7d9d2); }
+.person-card[data-person-id="cosmos"] .madu-art-cloud { width:41px;height:28px;padding:0;border-radius:48% 52% 46% 54%; }
+.person-card[data-person-id="cosmos"] .madu-art-cloud::before { content:"";position:absolute;width:18px;height:18px;left:6px;top:-7px;border-radius:50%;background:#f6eadb;border-top:1px solid rgba(255,245,224,.8); }
+.person-card[data-person-id="cosmos"] .madu-art-cloud i { position:absolute;z-index:1;right:8px;top:-13px;color:#f6c29e;font:bold 22px var(--sans);font-style:normal;transform:rotate(12deg); }
+@media(max-width:620px) {
+ .madu-scene-art { right:-28px;bottom:22px;width:210px;opacity:.28; }
+ .gate-view[data-person-id="cosmos"] .madu-scene-art { right:-28px;bottom:16px;width:190px;opacity:.24; }
+ .letter-view[data-person-id="cosmos"] .madu-scene-art { right:-24px;bottom:13px;width:175px;opacity:.18; }
+}
+@media(prefers-reduced-motion:reduce) { .madu-scene-art { transform:none; } }
