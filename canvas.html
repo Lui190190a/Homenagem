@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17221d">
+  <meta name="description" content="Um mural compartilhado para desenhar em tempo real com a turma.">
+  <title>Mural colaborativo — Cartas da turma</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="canvas.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="canvas.js" defer></script>
+</head>
+<body class="canvas-page">
+  <div class="noise" aria-hidden="true"></div>
+  <main class="canvas-shell">
+    <a class="brand canvas-back" href="/" aria-label="Voltar para o arquivo de memórias">
+      <span aria-hidden="true">←</span> voltar ao arquivo
+    </a>
+
+    <header class="canvas-heading">
+      <p class="eyebrow"><span class="eyebrow-line"></span> UM MURAL COLABORATIVO</p>
+      <h1 id="canvasTitle">Desenhem <em>juntos.</em></h1>
+      <p>Um quadro para a turma rabiscar, criar e guardar lembranças. O que alguém desenha aparece para todos.</p>
+      <p class="canvas-status" id="connectionStatus" data-state="connecting" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="statusText">Conectando ao mural…</span>
+      </p>
+    </header>
+
+    <section class="canvas-workspace" aria-labelledby="canvasTitle">
+      <div class="canvas-toolbar" role="toolbar" aria-label="Ferramentas de desenho">
+        <div class="canvas-tool-group">
+          <button class="tool-button is-active" id="penTool" type="button" aria-pressed="true">
+            <span aria-hidden="true">✎</span> Caneta
+          </button>
+          <button class="tool-button" id="eraserTool" type="button" aria-pressed="false">
+            <span aria-hidden="true">⌫</span> Borracha
+          </button>
+        </div>
+        <label class="canvas-control" for="strokeColor">
+          <span>Cor</span>
+          <input id="strokeColor" type="color" value="#26382d" aria-label="Cor do traço">
+        </label>
+        <label class="canvas-control canvas-width-control" for="strokeWidth">
+          <span>Espessura <output id="widthValue" for="strokeWidth">5 px</output></span>
+          <input id="strokeWidth" type="range" min="1" max="32" value="5" aria-label="Espessura do traço">
+        </label>
+      </div>
+
+      <div class="canvas-board">
+        <canvas id="sharedCanvas" aria-label="Quadro de desenho compartilhado" tabindex="0"></canvas>
+        <p class="canvas-empty" id="emptyHint">O quadro está em branco. Comece um desenho!</p>
+      </div>
+
+      <div class="canvas-footer">
+        <p id="canvasFeedback" role="status" aria-live="polite"></p>
+        <p>Os traços são salvos e sincronizados em tempo real.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
