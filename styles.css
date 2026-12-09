@@ -338,3 +338,11 @@ h1, h2, p { margin-top: 0; }
   box-shadow: 0 0 22px rgba(212,171,221,.1);
 }
 
+
+.canvas-nav-link { display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 14px; border: 1px solid rgba(220,201,157,.52); border-radius: 3px; color: #f1ede2; background: rgba(201,181,139,.1); text-decoration: none; font: 11px var(--mono); letter-spacing: .07em; text-transform: uppercase; transition: background .2s, border-color .2s, transform .2s; }
+.canvas-nav-link:hover { border-color: #c9b58b; color: #fff; background: rgba(201,181,139,.2); transform: translateY(-1px); }
+.canvas-nav-link:focus-visible { outline: 2px solid #e4cc99; outline-offset: 3px; }
+.canvas-nav-link span { font-size: 15px; }
+@media (max-width: 620px) {
+  .canvas-nav-link { min-height: 40px; padding-inline: 10px; font-size: 9px; letter-spacing: .03em; }
+}
