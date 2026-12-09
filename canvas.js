@@ -39,6 +39,11 @@
   let pendingUndoClientId = null;
   let undoHistory = [];
   let undoHistoryNeedsBootstrap = false;
+  let hasLoadedSavedActions = false;
+  let canvasCacheSaveToken = 0;
+  const CANVAS_CACHE_DB = "cartas-canvas-cache";
+  const CANVAS_CACHE_STORE = "snapshots";
+  const CANVAS_CACHE_KEY = "shared";
   const remoteCursors = new Map();
   let currentStroke = null;
   let tool = "pen";
@@ -252,6 +257,143 @@
     return actions.reduce((latest, action) => action.id === null ? latest : Math.max(latest, Number(action.id)), 0);
   }
 
+  function openCanvasCacheDb() {
+    if (!window.indexedDB) return Promise.reject(new Error("IndexedDB is unavailable"));
+    return new Promise((resolve, reject) => {
+      const request = window.indexedDB.open(CANVAS_CACHE_DB, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains(CANVAS_CACHE_STORE)) {
+          database.createObjectStore(CANVAS_CACHE_STORE);
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open the canvas cache"));
+    });
+  }
+
+  async function readCanvasCache() {
+    const database = await openCanvasCacheDb();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(CANVAS_CACHE_STORE, "readonly");
+      const request = transaction.objectStore(CANVAS_CACHE_STORE).get(CANVAS_CACHE_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Could not read the canvas cache"));
+      transaction.oncomplete = () => database.close();
+    });
+  }
+
+  async function writeCanvasCache(snapshot) {
+    const database = await openCanvasCacheDb();
+    return new Promise((resolve, reject) => {
+      const transaction = database.transaction(CANVAS_CACHE_STORE, "readwrite");
+      transaction.objectStore(CANVAS_CACHE_STORE).put(snapshot, CANVAS_CACHE_KEY);
+      transaction.oncomplete = () => { database.close(); resolve(); };
+      transaction.onerror = () => { database.close(); reject(transaction.error || new Error("Could not save the canvas cache")); };
+      transaction.onabort = () => { database.close(); reject(transaction.error || new Error("Canvas cache write was aborted")); };
+    });
+  }
+
+  function canvasBlob(targetCanvas) {
+    return new Promise((resolve, reject) => {
+      targetCanvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Canvas image encoding failed")), "image/png");
+    });
+  }
+
+  async function imageDataBlob(imageData) {
+    const imageCanvas = document.createElement("canvas");
+    imageCanvas.width = imageData.width;
+    imageCanvas.height = imageData.height;
+    imageCanvas.getContext("2d").putImageData(imageData, 0, 0);
+    return canvasBlob(imageCanvas);
+  }
+
+  async function blobImageData(blob) {
+    if (!blob || typeof window.createImageBitmap !== "function") return null;
+    const bitmap = await window.createImageBitmap(blob);
+    const imageCanvas = document.createElement("canvas");
+    imageCanvas.width = canvas.width;
+    imageCanvas.height = canvas.height;
+    const imageContext = imageCanvas.getContext("2d", { willReadFrequently: true });
+    imageContext.drawImage(bitmap, 0, 0, imageCanvas.width, imageCanvas.height);
+    bitmap.close();
+    return imageContext.getImageData(0, 0, imageCanvas.width, imageCanvas.height);
+  }
+
+  function isCanvasCacheUsable(snapshot) {
+    if (!snapshot || snapshot.version !== 1 || !snapshot.image
+      || !Number.isFinite(snapshot.baseActionId) || !Array.isArray(snapshot.actionIds)) return false;
+    const persisted = actions.filter((action) => action.id !== null);
+    const ids = new Set(persisted.map((action) => String(action.id)));
+    const baseId = Number(snapshot.baseActionId);
+    const latestId = latestPersistedActionId();
+    if (latestId < baseId) return false;
+    const floorId = persisted.length
+      ? Math.min(...persisted.map((action) => Number(action.id)))
+      : Number.POSITIVE_INFINITY;
+    if (Number.isFinite(floorId) && floorId > baseId + 1) return false;
+    const mayHavePrunedOldRows = persisted.length >= 1000;
+    return !snapshot.actionIds.some((id) => {
+      const actionId = Number(id);
+      if (actionId > baseId || ids.has(String(id))) return false;
+      return !(mayHavePrunedOldRows && Number.isFinite(floorId) && actionId < floorId);
+    });
+  }
+
+  async function restoreCanvasCache(snapshot) {
+    if (!isCanvasCacheUsable(snapshot)) return false;
+    try {
+      const imageData = await blobImageData(snapshot.image);
+      if (!imageData) return false;
+      for (const saved of snapshot.undoSnapshots || []) {
+        if (!saved || !undoHistory.includes(saved.clientId)) continue;
+        const undoImage = await blobImageData(saved.image);
+        if (undoImage) undoSnapshots.set(saved.clientId, {
+          imageData: undoImage,
+          baseActionId: Number(saved.baseActionId) || 0
+        });
+      }
+      await renderFromUndoSnapshot({ imageData, baseActionId: Number(snapshot.baseActionId) });
+      return true;
+    } catch (error) {
+      console.warn("Could not restore the saved canvas image:", error);
+      return false;
+    }
+  }
+
+  async function saveCanvasCache() {
+    if (!hasLoadedSavedActions || !window.indexedDB || currentStroke || actions.some((action) => action.id === null)) return;
+    const saveToken = ++canvasCacheSaveToken;
+    const baseActionId = latestPersistedActionId();
+    try {
+      const image = await canvasBlob(canvas);
+      const undoStates = [];
+      for (const clientId of undoHistory) {
+        const saved = undoSnapshots.get(clientId);
+        if (!saved) continue;
+        undoStates.push({
+          clientId,
+          baseActionId: saved.baseActionId,
+          image: await imageDataBlob(saved.imageData)
+        });
+      }
+      if (saveToken !== canvasCacheSaveToken) return;
+      await writeCanvasCache({
+        version: 1,
+        width: canvas.width,
+        height: canvas.height,
+        baseActionId,
+        actionIds: actions.filter((action) => action.id !== null && Number(action.id) <= baseActionId)
+          .map((action) => String(action.id)),
+        image,
+        undoSnapshots: undoStates,
+        savedAt: Date.now()
+      });
+    } catch (error) {
+      console.warn("Could not save the local canvas image:", error);
+    }
+  }
+
   function captureUndoSnapshot(clientId, baseActionId = latestPersistedActionId()) {
     if (!clientId) return null;
     try {
@@ -437,6 +579,7 @@
       emptyHint.hidden = actions.length > 0 || Boolean(currentStroke);
       updateHistoryButtons();
       if (!currentStroke) showFeedback("");
+      void saveCanvasCache();
     } catch (error) {
       console.error("Could not render the shared canvas:", error);
       showFeedback("Não foi possível renderizar o quadro neste dispositivo.");
@@ -460,6 +603,9 @@
         action.id === null || Number(action.id) > snapshot.baseActionId);
       for (const action of laterActions) {
         if (version !== renderVersion) return;
+        if (action.owner_id === ownerId && undoHistory.includes(action.client_id)) {
+          captureUndoSnapshot(action.client_id, action.id === null ? snapshot.baseActionId : Number(action.id) - 1);
+        }
         if (action.action_type === "fill") {
           context.setTransform(1, 0, 0, 1, 0, 0);
           const completed = await fillArea(action, version);
@@ -473,6 +619,7 @@
       emptyHint.hidden = actions.length > 0 || Boolean(currentStroke);
       updateHistoryButtons();
       if (!currentStroke) showFeedback("");
+      void saveCanvasCache();
     } catch (error) {
       console.error("Could not restore the canvas undo state:", error);
       await renderCanvas();
@@ -559,6 +706,7 @@
       if (!response.ok || !payload.stroke) throw new Error(payload.error || "Canvas API returned " + response.status);
       if (!upsertAction(payload.stroke)) throw new Error("Canvas API returned an invalid action");
       if (payload.stroke.owner_id === ownerId) recordUndoAction(payload.stroke.client_id);
+      void saveCanvasCache();
       return true;
     } catch (error) {
       console.error("Could not save canvas action:", error);
@@ -639,9 +787,62 @@
     if (!response.ok) throw new Error("Canvas API returned " + response.status);
     const payload = await response.json();
     if (!Array.isArray(payload.strokes)) throw new Error("Canvas API returned an invalid response");
-    payload.strokes.forEach(upsertAction);
+    const incomingActions = payload.strokes.map(normalizeAction).filter(Boolean);
+
+    if (!hasLoadedSavedActions) {
+      incomingActions.forEach(upsertAction);
+      reconcileUndoHistory();
+      hasLoadedSavedActions = true;
+      let restored = false;
+      try {
+        restored = await restoreCanvasCache(await readCanvasCache());
+      } catch (error) {
+        console.warn("Local canvas cache is unavailable:", error);
+      }
+      if (!restored) await renderCanvas();
+      return;
+    }
+
+    const serverIds = new Set(incomingActions.filter((action) => action.id !== null).map((action) => String(action.id)));
+    let removedSavedAction = false;
+    for (let index = actions.length - 1; index >= 0; index--) {
+      const saved = actions[index];
+      if (saved.id !== null && !serverIds.has(String(saved.id))) {
+        removeAction({ id: saved.id });
+        removedSavedAction = true;
+      }
+    }
+    const previousLatestId = latestPersistedActionId();
+    const knownClientIds = new Set(actions.map((action) => action.client_id));
+    const newActions = incomingActions.filter((action) => action.id !== null
+      && Number(action.id) > previousLatestId && !knownClientIds.has(action.client_id))
+      .sort(compareActions);
+    incomingActions.forEach(upsertAction);
     reconcileUndoHistory();
-    await renderCanvas();
+
+    if (removedSavedAction) {
+      await renderCanvas();
+      return;
+    }
+    if (!newActions.length) return;
+
+    const canAppend = !renderInProgress && !renderScheduled && !currentStroke
+      && !actions.some((action) => action.id === null);
+    if (!canAppend) {
+      scheduleRender();
+      return;
+    }
+    for (const action of newActions) {
+      if (action.action_type === "stroke") {
+        drawStroke(action);
+      } else if (!await applyFillToCurrentCanvas(action)) {
+        scheduleRender();
+        return;
+      }
+    }
+    emptyHint.hidden = actions.length > 0 || Boolean(currentStroke);
+    updateHistoryButtons();
+    void saveCanvasCache();
   }
 
   function updateHistoryButtons() {
@@ -738,11 +939,13 @@
         drawStroke(incoming);
         emptyHint.hidden = true;
         updateHistoryButtons();
+        void saveCanvasCache();
       } else {
         void applyFillToCurrentCanvas(incoming).then((completed) => {
           if (completed) {
             emptyHint.hidden = true;
             updateHistoryButtons();
+            void saveCanvasCache();
           } else {
             scheduleRender();
           }
