@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17221d">
-  <meta name="description" content="Um mural compartilhado para desenhar em tempo real com a turma.">
+  <meta name="description" content="Um quadro compartilhado para desenhar com a turma.">
   <title>Mural colaborativo — Cartas da turma</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="canvas.css">
@@ -19,9 +19,9 @@
     </a>
 
     <header class="canvas-heading">
-      <p class="eyebrow"><span class="eyebrow-line"></span> UM MURAL COLABORATIVO</p>
-      <h1 id="canvasTitle">Desenhem <em>juntos.</em></h1>
-      <p>Um quadro para a turma rabiscar, criar e guardar lembranças. O que alguém desenha aparece para todos.</p>
+      
+      <h1 id="canvasTitle">Mural da turma</h1>
+      <p>Desenhe aqui. O quadro é compartilhado com a turma.</p>
       <p class="canvas-status" id="connectionStatus" data-state="connecting" role="status" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>
         <span id="statusText">Conectando ao mural…</span>
@@ -63,19 +63,19 @@
         </label>
       </div>
 
-      <p class="canvas-instructions" id="canvasInstructions">Use mouse ou toque para desenhar. Sem mouse: foque no quadro, use as setas para mover o ponto; Espaço começa/finaliza um traço, Enter desenha um ponto (ou preenche com o balde) e Esc cancela.</p>
+      <p class="canvas-instructions" id="canvasInstructions">Desenhe com mouse, toque ou teclado. As setas movem o ponto; Espaço desenha; Enter marca um ponto ou preenche; Esc cancela.</p>
       <div class="canvas-board">
         <canvas id="sharedCanvas" aria-label="Quadro de desenho compartilhado" aria-describedby="canvasInstructions" tabindex="0"></canvas>
         <div class="canvas-cursors" id="cursorLayer" aria-hidden="true">
           <span id="keyboardCursor" class="keyboard-cursor" hidden></span>
         </div>
-        <p class="canvas-empty" id="emptyHint">O quadro está em branco. Comece um desenho!</p>
+        <p class="canvas-empty" id="emptyHint">O quadro está vazio. Faça o primeiro desenho.</p>
       </div>
       <p id="keyboardPosition" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
 
       <div class="canvas-footer">
         <p id="canvasFeedback" role="status" aria-live="polite"></p>
-        <p>Traços sincronizados em tempo real. Nome opcional, sem cadastro; aparece apenas enquanto você está no quadro.</p>
+
       </div>
     </section>
   </main>
