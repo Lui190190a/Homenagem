@@ -18,10 +18,9 @@ function renderPeople() {
     return;
   }
 
-  peopleGrid.innerHTML = PEOPLE.map((person, index) => `
+  peopleGrid.innerHTML = PEOPLE.map((person) => `
     <button class="person-card theme-${person.theme}" type="button" data-person-id="${escapeHtml(person.id)}" aria-label="Abrir a carta de ${escapeHtml(person.name)}">
       <span class="card-topline">
-        <span class="card-number">CARTA Nº 0${index + 1}</span>
         <span class="card-flag">${escapeHtml(person.themeLabel)}</span>
       </span>
       <span class="card-main">
@@ -138,7 +137,7 @@ function openGate(person) {
   ensureGustavoSceneArt(gateView);
   ensureIsaqueSceneArt(gateView);
   ensureRonaldoSceneArt(gateView);
-  document.querySelector("#gateIndex").textContent = `CARTA 0${PEOPLE.indexOf(person) + 1} / 0${PEOPLE.length}`;
+  document.querySelector("#gateIndex").textContent = `Carta de ${person.name}`;
   document.querySelector("#gateSymbol").textContent = person.symbol;
   document.querySelector("#gateEyebrow").textContent = person.themeLabel;
   document.querySelector("#questionLabel").textContent = person.question;
@@ -162,8 +161,8 @@ function openLetter(person, letter) {
   ensureGustavoSceneArt(letterView);
   ensureIsaqueSceneArt(letterView);
   ensureRonaldoSceneArt(letterView);
-  document.querySelector("#letterIndex").textContent = `UMA CARTA SÓ SUA · ${person.name.toUpperCase()}`;
-  document.querySelector("#letterTag").innerHTML = `<span>✳</span> ${escapeHtml(person.themeLabel).toUpperCase()}`;
+  document.querySelector("#letterIndex").textContent = `Uma carta só sua, ${person.name}`;
+  document.querySelector("#letterTag").innerHTML = `<span>✳</span> ${escapeHtml(person.themeLabel)}`;
   document.querySelector("#letterDate").textContent = letter.date;
   document.querySelector("#letterHeading").textContent = letter.heading;
   document.querySelector("#letterBody").innerHTML = letter.paragraphs.map((paragraph, index) => `<p style="--paragraph-order:${index}">${escapeHtml(paragraph)}</p>`).join("");
@@ -283,17 +282,6 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !homeView.hidden) return;
   if (event.key === "Escape" && (!gateView.hidden || !letterView.hidden)) returnHome();
 });
-
-// Brilho sutil que acompanha o cursor em telas com mouse; não interfere em toque.
-const cursorGlow = document.querySelector(".cursor-glow");
-if (window.matchMedia("(pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  window.addEventListener("pointermove", (event) => {
-    cursorGlow.style.left = `${event.clientX}px`;
-    cursorGlow.style.top = `${event.clientY}px`;
-  }, { passive: true });
-} else {
-  cursorGlow.remove();
-}
 
 loadPeople().catch((error) => {
   console.error("Could not load the cards:", error);
