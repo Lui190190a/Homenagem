@@ -3,8 +3,12 @@
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Oimre__QlzQQA8WMg2yR4Q_ZealTRzH";
   const BOARD_COLOR = "#f5eedc";
   const MAX_POINTS = 500;
+  const MAX_NAME_LENGTH = 24;
+  const OWNER_STORAGE_KEY = "cartas-canvas-owner";
+  const NAME_STORAGE_KEY = "cartas-canvas-name";
+  const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const canvas = document.querySelector("#sharedCanvas");
-  const context = canvas.getContext("2d");
+  const context = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
   const connectionStatus = document.querySelector("#connectionStatus");
   const statusText = document.querySelector("#statusText");
   const feedback = document.querySelector("#canvasFeedback");
@@ -12,15 +16,57 @@
   const colorInput = document.querySelector("#strokeColor");
   const widthInput = document.querySelector("#strokeWidth");
   const widthValue = document.querySelector("#widthValue");
+  const displayName = document.querySelector("#displayName");
+  const cursorLayer = document.querySelector("#cursorLayer");
   const penTool = document.querySelector("#penTool");
   const eraserTool = document.querySelector("#eraserTool");
-  const strokes = [];
+  const bucketTool = document.querySelector("#bucketTool");
+  const undoButton = document.querySelector("#undoButton");
+  const redoButton = document.querySelector("#redoButton");
+  const actions = [];
+  const redoStack = [];
+  const remoteCursors = new Map();
   let currentStroke = null;
   let tool = "pen";
   let pixelRatio = 1;
   let boardWidth = 1;
   let boardHeight = 1;
   let feedbackTimer = null;
+  let renderVersion = 0;
+  let historyBusy = false;
+  let channel = null;
+  let userName = "";
+  let pendingCursor = null;
+  let cursorTimer = null;
+  let lastCursorSentAt = 0;
+  let cursorSendErrorShown = false;
+
+  function createOwnerId() {
+    try {
+      const saved = window.localStorage.getItem(OWNER_STORAGE_KEY);
+      if (typeof saved === "string" && UUID_PATTERN.test(saved)) return saved;
+      const ownerId = window.crypto.randomUUID();
+      window.localStorage.setItem(OWNER_STORAGE_KEY, ownerId);
+      return ownerId;
+    } catch (error) {
+      console.error("Could not save this canvas device ID:", error);
+      return window.crypto.randomUUID();
+    }
+  }
+
+  const ownerId = createOwnerId();
+
+  function loadSavedName() {
+    try {
+      return (window.localStorage.getItem(NAME_STORAGE_KEY) || "").trim().slice(0, MAX_NAME_LENGTH);
+    } catch (error) {
+      console.error("Could not load the canvas display name:", error);
+      return "";
+    }
+  }
+
+  userName = loadSavedName();
+  displayName.value = userName;
 
   function setStatus(state, message) {
     connectionStatus.dataset.state = state;
@@ -33,61 +79,74 @@
     if (message) feedbackTimer = window.setTimeout(() => { feedback.textContent = ""; }, 4500);
   }
 
-  function normalizeStroke(row) {
+  function normalizeAction(row) {
     if (!row || typeof row !== "object") return null;
     const width = Number(row.line_width ?? row.width);
     const points = row.points;
+    const actionType = row.action_type === undefined ? "stroke" : row.action_type;
+    if (actionType !== "stroke" && actionType !== "fill") return null;
     if (typeof row.color !== "string"
       || !/^#[0-9a-f]{6}$/i.test(row.color)
       || !Number.isInteger(width) || width < 1 || width > 32
       || !Array.isArray(points) || points.length < 1 || points.length > MAX_POINTS
+      || (actionType === "fill" && points.length !== 1)
       || !points.every((point) => Array.isArray(point) && point.length === 2
         && Number.isFinite(point[0]) && Number.isFinite(point[1])
         && point[0] >= 0 && point[0] <= 1 && point[1] >= 0 && point[1] <= 1)) return null;
     return {
       id: row.id ?? null,
       client_id: typeof row.client_id === "string" ? row.client_id : "",
+      owner_id: typeof row.owner_id === "string" ? row.owner_id : "",
+      action_type: actionType,
       color: row.color.toLowerCase(),
       line_width: width,
       points
     };
   }
 
-  function upsertStroke(row) {
-    const stroke = normalizeStroke(row);
-    if (!stroke) return false;
-    const index = strokes.findIndex((saved) => (stroke.client_id && saved.client_id === stroke.client_id)
-      || (stroke.id !== null && saved.id !== null && String(saved.id) === String(stroke.id)));
-    if (index >= 0) strokes[index] = stroke;
-    else strokes.push(stroke);
+  function upsertAction(row) {
+    const action = normalizeAction(row);
+    if (!action) return false;
+    const index = actions.findIndex((saved) => (action.client_id && saved.client_id === action.client_id)
+      || (action.id !== null && saved.id !== null && String(saved.id) === String(action.id)));
+    if (index >= 0) actions[index] = action;
+    else actions.push(action);
+    updateHistoryButtons();
     return true;
   }
 
-  function removeStroke(row) {
+  function removeAction(row) {
     if (!row) return false;
-    const before = strokes.length;
+    const before = actions.length;
     const id = row.id === undefined || row.id === null ? null : String(row.id);
     const clientId = typeof row.client_id === "string" ? row.client_id : "";
-    for (let index = strokes.length - 1; index >= 0; index--) {
-      if ((id && String(strokes[index].id) === id) || (clientId && strokes[index].client_id === clientId)) {
-        strokes.splice(index, 1);
+    for (let index = actions.length - 1; index >= 0; index--) {
+      if ((id && String(actions[index].id) === id) || (clientId && actions[index].client_id === clientId)) {
+        actions.splice(index, 1);
       }
     }
-    return strokes.length !== before;
+    updateHistoryButtons();
+    return actions.length !== before;
   }
 
-  function drawStroke(stroke) {
-    const points = stroke.points;
+  function compareActions(first, second) {
+    if (first.id === null) return second.id === null ? 0 : 1;
+    if (second.id === null) return -1;
+    return Number(first.id) - Number(second.id);
+  }
+
+  function drawStroke(action) {
+    const points = action.points;
     if (!points.length) return;
     context.save();
-    context.strokeStyle = stroke.color;
-    context.fillStyle = stroke.color;
-    context.lineWidth = stroke.line_width;
+    context.strokeStyle = action.color;
+    context.fillStyle = action.color;
+    context.lineWidth = action.line_width;
     context.lineCap = "round";
     context.lineJoin = "round";
     if (points.length === 1) {
       context.beginPath();
-      context.arc(points[0][0] * boardWidth, points[0][1] * boardHeight, stroke.line_width / 2, 0, Math.PI * 2);
+      context.arc(points[0][0] * boardWidth, points[0][1] * boardHeight, action.line_width / 2, 0, Math.PI * 2);
       context.fill();
     } else {
       context.beginPath();
@@ -100,22 +159,103 @@
     context.restore();
   }
 
-  function redrawCanvas() {
+  function parseColor(color) {
+    return [
+      Number.parseInt(color.slice(1, 3), 16),
+      Number.parseInt(color.slice(3, 5), 16),
+      Number.parseInt(color.slice(5, 7), 16)
+    ];
+  }
+
+  async function fillArea(action, version) {
+    const width = canvas.width;
+    const height = canvas.height;
+    const image = context.getImageData(0, 0, width, height);
+    const pixels = image.data;
+    const point = action.points[0];
+    const seedX = Math.min(width - 1, Math.floor(point[0] * width));
+    const seedY = Math.min(height - 1, Math.floor(point[1] * height));
+    const seedOffset = (seedY * width + seedX) * 4;
+    const targetR = pixels[seedOffset];
+    const targetG = pixels[seedOffset + 1];
+    const targetB = pixels[seedOffset + 2];
+    const fillColor = parseColor(action.color);
+    if (targetR === fillColor[0] && targetG === fillColor[1] && targetB === fillColor[2]) return true;
+
+    const queue = new Int32Array(width * height);
+    let head = 0;
+    let tail = 0;
+    function enqueue(pixelIndex) {
+      const offset = pixelIndex * 4;
+      if (pixels[offset] !== targetR || pixels[offset + 1] !== targetG || pixels[offset + 2] !== targetB) return;
+      pixels[offset] = fillColor[0];
+      pixels[offset + 1] = fillColor[1];
+      pixels[offset + 2] = fillColor[2];
+      queue[tail++] = pixelIndex;
+    }
+
+    enqueue(seedY * width + seedX);
+    while (head < tail) {
+      const pixelIndex = queue[head++];
+      const x = pixelIndex % width;
+      const y = Math.floor(pixelIndex / width);
+      if (x > 0) enqueue(pixelIndex - 1);
+      if (x + 1 < width) enqueue(pixelIndex + 1);
+      if (y > 0) enqueue(pixelIndex - width);
+      if (y + 1 < height) enqueue(pixelIndex + width);
+      if (head % 16000 === 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+        if (version !== renderVersion) return false;
+      }
+    }
+    if (version !== renderVersion) return false;
+    context.putImageData(image, 0, 0);
+    return true;
+  }
+
+  async function renderCanvas() {
+    const version = ++renderVersion;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.fillStyle = BOARD_COLOR;
+    context.fillRect(0, 0, canvas.width, canvas.height);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    context.clearRect(0, 0, boardWidth, boardHeight);
-    strokes.forEach(drawStroke);
-    if (currentStroke) drawStroke(currentStroke);
-    emptyHint.hidden = strokes.length > 0 || Boolean(currentStroke);
+    const orderedActions = actions.slice().sort(compareActions);
+    try {
+      for (const action of orderedActions) {
+        if (version !== renderVersion) return;
+        if (action.action_type === "fill") {
+          context.setTransform(1, 0, 0, 1, 0, 0);
+          showFeedback("Preenchendo área…");
+          const completed = await fillArea(action, version);
+          if (!completed) return;
+          context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        } else {
+          drawStroke(action);
+        }
+      }
+      if (currentStroke) drawStroke(currentStroke);
+      emptyHint.hidden = actions.length > 0 || Boolean(currentStroke);
+      updateHistoryButtons();
+      if (!currentStroke) showFeedback("");
+    } catch (error) {
+      console.error("Could not render the shared canvas:", error);
+      showFeedback("Não foi possível renderizar o quadro neste dispositivo.");
+    }
   }
 
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
     boardWidth = Math.max(1, bounds.width);
     boardHeight = Math.max(1, bounds.height);
-    pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(boardWidth * pixelRatio);
-    canvas.height = Math.round(boardHeight * pixelRatio);
-    redrawCanvas();
+    const weakDevice = (navigator.deviceMemory && navigator.deviceMemory <= 2)
+      || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+    const mobile = window.matchMedia("(max-width: 760px)").matches;
+    const maxPixels = weakDevice ? 750000 : (mobile ? 1200000 : 2200000);
+    const maxRatio = Math.sqrt(maxPixels / (boardWidth * boardHeight));
+    pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75, maxRatio);
+    canvas.width = Math.max(1, Math.round(boardWidth * pixelRatio));
+    canvas.height = Math.max(1, Math.round(boardHeight * pixelRatio));
+    void renderCanvas();
   }
 
   function getPoint(event) {
@@ -126,17 +266,17 @@
     ];
   }
 
-  function drawSegment(from, to, stroke) {
+  function drawSegment(from, to, action) {
     context.save();
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-    context.strokeStyle = stroke.color;
-    context.fillStyle = stroke.color;
-    context.lineWidth = stroke.line_width;
+    context.strokeStyle = action.color;
+    context.fillStyle = action.color;
+    context.lineWidth = action.line_width;
     context.lineCap = "round";
     context.lineJoin = "round";
     context.beginPath();
     if (!from) {
-      context.arc(to[0] * boardWidth, to[1] * boardHeight, stroke.line_width / 2, 0, Math.PI * 2);
+      context.arc(to[0] * boardWidth, to[1] * boardHeight, action.line_width / 2, 0, Math.PI * 2);
       context.fill();
     } else {
       context.moveTo(from[0] * boardWidth, from[1] * boardHeight);
@@ -146,41 +286,199 @@
     context.restore();
   }
 
-  async function saveStroke(stroke) {
+  async function saveAction(action) {
     try {
       const response = await fetch("/api/canvas", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          clientId: stroke.client_id,
-          color: stroke.color,
-          width: stroke.line_width,
-          points: stroke.points
+          clientId: action.client_id,
+          ownerId,
+          actionType: action.action_type,
+          color: action.color,
+          width: action.line_width,
+          points: action.points
         })
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.stroke) {
-        throw new Error(payload.error || "Canvas API returned " + response.status);
-      }
-      upsertStroke(payload.stroke);
-      redrawCanvas();
-      showFeedback("");
+      if (!response.ok || !payload.stroke) throw new Error(payload.error || "Canvas API returned " + response.status);
+      if (!upsertAction(payload.stroke)) throw new Error("Canvas API returned an invalid action");
+      await renderCanvas();
+      return true;
     } catch (error) {
-      console.error("Could not save canvas stroke:", error);
-      const saved = strokes.find((item) => item.client_id === stroke.client_id);
-      if (saved && saved.id === null) removeStroke({ client_id: stroke.client_id });
-      redrawCanvas();
-      showFeedback(error instanceof Error ? error.message : "Não foi possível salvar o traço.");
+      console.error("Could not save canvas action:", error);
+      removeAction({ client_id: action.client_id });
+      await renderCanvas();
+      showFeedback(error instanceof Error ? error.message : "Não foi possível salvar a ação.");
+      return false;
     }
+  }
+
+  function sendCursor(point, active, color) {
+    if (!channel) return;
+    pendingCursor = {
+      ownerId,
+      name: userName || "Visitante",
+      x: point[0],
+      y: point[1],
+      color: /^#[0-9a-f]{6}$/i.test(color) ? color : "#c9b58b",
+      active
+    };
+    if (cursorTimer !== null) return;
+    const delay = Math.max(0, 45 - (performance.now() - lastCursorSentAt));
+    cursorTimer = window.setTimeout(flushCursor, delay);
+  }
+
+  async function flushCursor() {
+    cursorTimer = null;
+    const payload = pendingCursor;
+    pendingCursor = null;
+    if (!channel || !payload) return;
+    lastCursorSentAt = performance.now();
+    try {
+      const result = await channel.send({ type: "broadcast", event: "CURSOR", payload });
+      if (result !== "ok") throw new Error("Supabase cursor broadcast returned " + result);
+    } catch (error) {
+      if (!cursorSendErrorShown) {
+        console.error("Could not broadcast the canvas cursor:", error);
+        showFeedback("O cursor não conseguiu sincronizar agora.");
+        cursorSendErrorShown = true;
+      }
+    }
+  }
+
+  function removeRemoteCursor(owner) {
+    const cursor = remoteCursors.get(owner);
+    if (cursor) cursor.element.remove();
+    remoteCursors.delete(owner);
+  }
+
+  function handleRemoteCursor(message) {
+    const payload = message && message.payload ? message.payload : message;
+    if (!payload || typeof payload.ownerId !== "string" || payload.ownerId === ownerId) return;
+    if (payload.active !== true) {
+      removeRemoteCursor(payload.ownerId);
+      return;
+    }
+    if (!Number.isFinite(payload.x) || !Number.isFinite(payload.y)
+      || payload.x < 0 || payload.x > 1 || payload.y < 0 || payload.y > 1) return;
+    let cursor = remoteCursors.get(payload.ownerId);
+    if (!cursor) {
+      const element = document.createElement("div");
+      element.className = "remote-cursor";
+      element.innerHTML = '<span class="remote-cursor-arrow" aria-hidden="true">➤</span><span class="remote-cursor-label"></span>';
+      cursor = { element, label: element.querySelector(".remote-cursor-label"), lastSeen: 0 };
+      cursorLayer.appendChild(element);
+      remoteCursors.set(payload.ownerId, cursor);
+    }
+    const name = typeof payload.name === "string" ? payload.name.trim().slice(0, MAX_NAME_LENGTH) : "";
+    cursor.label.textContent = name || "Visitante";
+    cursor.element.style.left = (payload.x * 100) + "%";
+    cursor.element.style.top = (payload.y * 100) + "%";
+    cursor.element.style.setProperty("--cursor-color", /^#[0-9a-f]{6}$/i.test(payload.color) ? payload.color : "#c9b58b");
+    cursor.lastSeen = Date.now();
+  }
+
+  async function loadSavedActions() {
+    const response = await fetch("/api/canvas", { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("Canvas API returned " + response.status);
+    const payload = await response.json();
+    if (!Array.isArray(payload.strokes)) throw new Error("Canvas API returned an invalid response");
+    payload.strokes.forEach(upsertAction);
+    await renderCanvas();
+  }
+
+  function updateHistoryButtons() {
+    if (!undoButton || !redoButton) return;
+    undoButton.disabled = historyBusy || !actions.some((action) => action.owner_id === ownerId && action.id !== null);
+    redoButton.disabled = historyBusy || redoStack.length === 0;
+  }
+
+  async function undoLastAction() {
+    if (historyBusy) return;
+    const action = actions
+      .filter((item) => item.owner_id === ownerId && item.id !== null)
+      .sort(compareActions)
+      .pop();
+    if (!action) return;
+    historyBusy = true;
+    updateHistoryButtons();
+    try {
+      const query = new URLSearchParams({ clientId: action.client_id, ownerId });
+      const response = await fetch("/api/canvas?" + query.toString(), { method: "DELETE", headers: { Accept: "application/json" } });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.action) throw new Error(payload.error || "Canvas API returned " + response.status);
+      const deleted = normalizeAction(payload.action);
+      if (!deleted) throw new Error("Canvas API returned an invalid action to undo");
+      removeAction({ client_id: deleted.client_id });
+      redoStack.push(deleted);
+      if (redoStack.length > 50) redoStack.shift();
+      await renderCanvas();
+      showFeedback("Ação desfeita.");
+    } catch (error) {
+      console.error("Could not undo canvas action:", error);
+      showFeedback(error instanceof Error ? error.message : "Não foi possível desfazer a ação.");
+    } finally {
+      historyBusy = false;
+      updateHistoryButtons();
+    }
+  }
+
+  async function redoLastAction() {
+    if (historyBusy || redoStack.length === 0) return;
+    historyBusy = true;
+    updateHistoryButtons();
+    const original = redoStack.pop();
+    const action = {
+      id: null,
+      client_id: window.crypto.randomUUID(),
+      owner_id: ownerId,
+      action_type: original.action_type,
+      color: original.color,
+      line_width: original.line_width,
+      points: original.points
+    };
+    upsertAction(action);
+    await renderCanvas();
+    const saved = await saveAction(action);
+    if (!saved) redoStack.push(original);
+    historyBusy = false;
+    updateHistoryButtons();
+  }
+
+  function handleBroadcast(message, type) {
+    const payload = message && message.payload ? message.payload : message;
+    const row = type === "DELETE" ? payload.old : payload.new;
+    const changed = type === "DELETE" ? removeAction(row) : upsertAction(row);
+    if (changed) void renderCanvas();
   }
 
   function handlePointerDown(event) {
     if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
     const point = getPoint(event);
+    sendCursor(point, true, colorInput.value);
+    if (tool === "bucket") {
+      const action = {
+        id: null,
+        client_id: window.crypto.randomUUID(),
+        owner_id: ownerId,
+        action_type: "fill",
+        color: colorInput.value,
+        line_width: Number(widthInput.value),
+        points: [point]
+      };
+      redoStack.length = 0;
+      upsertAction(action);
+      void renderCanvas();
+      void saveAction(action);
+      return;
+    }
     currentStroke = {
       id: null,
       client_id: window.crypto.randomUUID(),
+      owner_id: ownerId,
+      action_type: "stroke",
       color: tool === "eraser" ? BOARD_COLOR : colorInput.value,
       line_width: Number(widthInput.value),
       points: [point]
@@ -191,9 +489,12 @@
   }
 
   function handlePointerMove(event) {
+    const samples = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [event];
+    const lastSample = samples[samples.length - 1] || event;
+    const cursorPoint = getPoint(lastSample);
+    sendCursor(cursorPoint, true, tool === "eraser" ? BOARD_COLOR : colorInput.value);
     if (!currentStroke) return;
-    const events = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [event];
-    for (const sample of events) {
+    for (const sample of samples) {
       const point = getPoint(sample);
       const last = currentStroke.points[currentStroke.points.length - 1];
       if (Math.hypot(point[0] - last[0], point[1] - last[1]) < 0.00015) continue;
@@ -208,50 +509,77 @@
     if (event && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     const finished = currentStroke;
     currentStroke = null;
-    upsertStroke(finished);
-    redrawCanvas();
-    saveStroke(finished);
+    redoStack.length = 0;
+    upsertAction(finished);
+    void renderCanvas();
+    void saveAction(finished);
   }
 
   function setTool(nextTool) {
     tool = nextTool;
-    const penActive = tool === "pen";
-    penTool.classList.toggle("is-active", penActive);
-    penTool.setAttribute("aria-pressed", String(penActive));
-    eraserTool.classList.toggle("is-active", !penActive);
-    eraserTool.setAttribute("aria-pressed", String(!penActive));
-    colorInput.disabled = !penActive;
-  }
-
-  async function loadSavedStrokes() {
-    const response = await fetch("/api/canvas", { headers: { Accept: "application/json" } });
-    if (!response.ok) throw new Error("Canvas API returned " + response.status);
-    const payload = await response.json();
-    if (!Array.isArray(payload.strokes)) throw new Error("Canvas API returned an invalid response");
-    payload.strokes.forEach(upsertStroke);
-    redrawCanvas();
-  }
-
-  function handleBroadcast(message, type) {
-    const payload = message && message.payload ? message.payload : message;
-    const row = type === "DELETE" ? payload.old : payload.new;
-    const changed = type === "DELETE" ? removeStroke(row) : upsertStroke(row);
-    if (changed) redrawCanvas();
+    const activeTools = { pen: penTool, eraser: eraserTool, bucket: bucketTool };
+    Object.entries(activeTools).forEach(([name, button]) => {
+      const active = name === nextTool;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    colorInput.disabled = nextTool === "eraser";
+    canvas.classList.toggle("is-bucket", nextTool === "bucket");
   }
 
   canvas.addEventListener("pointerdown", handlePointerDown);
   canvas.addEventListener("pointermove", handlePointerMove);
   canvas.addEventListener("pointerup", finishStroke);
   canvas.addEventListener("pointercancel", finishStroke);
+  canvas.addEventListener("pointerleave", () => {
+    if (currentStroke) return;
+    const point = pendingCursor ? [pendingCursor.x, pendingCursor.y] : [0, 0];
+    sendCursor(point, false, colorInput.value);
+  });
   penTool.addEventListener("click", () => setTool("pen"));
   eraserTool.addEventListener("click", () => setTool("eraser"));
+  bucketTool.addEventListener("click", () => setTool("bucket"));
+  undoButton.addEventListener("click", () => { void undoLastAction(); });
+  redoButton.addEventListener("click", () => { void redoLastAction(); });
+  displayName.addEventListener("input", () => {
+    userName = displayName.value.trim().slice(0, MAX_NAME_LENGTH);
+    try {
+      window.localStorage.setItem(NAME_STORAGE_KEY, userName);
+    } catch (error) {
+      console.error("Could not save the canvas display name on this device:", error);
+      showFeedback("O nome não pôde ser salvo neste dispositivo.");
+    }
+  });
   widthInput.addEventListener("input", () => { widthValue.value = widthInput.value + " px"; });
+  document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    if (!(event.ctrlKey || event.metaKey) || target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
+    const key = event.key.toLowerCase();
+    if (key === "z") {
+      event.preventDefault();
+      if (event.shiftKey) void redoLastAction();
+      else void undoLastAction();
+    } else if (key === "y") {
+      event.preventDefault();
+      void redoLastAction();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && pendingCursor) sendCursor([pendingCursor.x, pendingCursor.y], false, pendingCursor.color);
+  });
   window.addEventListener("resize", resizeCanvas);
   if ("ResizeObserver" in window) new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+  window.setInterval(() => {
+    const now = Date.now();
+    for (const [owner, cursor] of remoteCursors) {
+      if (now - cursor.lastSeen > 5000) removeRemoteCursor(owner);
+    }
+  }, 1500);
   resizeCanvas();
+  updateHistoryButtons();
 
-  loadSavedStrokes().catch((error) => {
-    console.error("Could not load saved canvas strokes:", error);
+  loadSavedActions().catch((error) => {
+    console.error("Could not load saved canvas actions:", error);
     showFeedback("Não foi possível carregar os desenhos salvos.");
   });
 
@@ -262,13 +590,14 @@
   }
 
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-  client.channel("canvas:shared")
+  channel = client.channel("canvas:shared")
     .on("broadcast", { event: "INSERT" }, (message) => handleBroadcast(message, "INSERT"))
     .on("broadcast", { event: "DELETE" }, (message) => handleBroadcast(message, "DELETE"))
+    .on("broadcast", { event: "CURSOR" }, handleRemoteCursor)
     .subscribe((status) => {
       if (status === "SUBSCRIBED") {
         setStatus("connected", "Conectado · ao vivo");
-        loadSavedStrokes().catch((error) => {
+        loadSavedActions().catch((error) => {
           console.error("Could not refresh the shared canvas:", error);
           showFeedback("Conexão ativa, mas não foi possível atualizar o histórico.");
         });
