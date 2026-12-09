@@ -415,7 +415,9 @@ h1, h2, p { margin-top: 0; }
  .luis-scene-art {right:-27px;bottom:18px;width:220px;opacity:.28;}
 }
 @media(prefers-reduced-motion:reduce) {.luis-scene-art {transform:none;}}
-\n\n/* Gustavo: biomas pixelados, ferramentas de Terraria e código da Game Jam. */
+
+
+/* Gustavo: biomas pixelados, ferramentas de Terraria e código da Game Jam. */
 .person-card[data-person-id="pessoa-03"] { background:radial-gradient(ellipse at 82% 22%,rgba(209,190,108,.19),transparent 23%),radial-gradient(ellipse at 78% 79%,rgba(111,183,137,.23),transparent 30%),linear-gradient(132deg,#14251e,#244033 56%,#37463a); }
 .person-card[data-person-id="pessoa-03"]::before { width:225px;height:195px;right:-12px;top:19px;border:1px solid rgba(187,226,158,.45);border-radius:2px;box-shadow:0 0 0 12px rgba(184,221,155,.045),0 0 0 28px rgba(220,198,120,.04);background:linear-gradient(180deg,rgba(151,202,168,.08),rgba(31,57,41,.08));image-rendering:pixelated; }
 .person-card[data-person-id="pessoa-03"]::after { width:138px;height:132px;right:28px;top:47px;border:2px solid rgba(191,223,165,.72);border-radius:2px;background:linear-gradient(180deg,rgba(145,191,154,.16),rgba(28,52,40,.34));box-shadow:0 0 24px rgba(143,204,144,.12); }
