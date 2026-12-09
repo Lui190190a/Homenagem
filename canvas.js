@@ -387,6 +387,28 @@
     return true;
   }
 
+  async function applyFillToCurrentCanvas(action) {
+    if (renderInProgress || renderScheduled) return false;
+    const version = ++renderVersion;
+    renderInProgress = true;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    showFeedback("Preenchendo área…");
+    try {
+      return await fillArea(action, version);
+    } catch (error) {
+      console.error("Could not fill the current canvas:", error);
+      showFeedback("Não foi possível preencher esta área.");
+      return false;
+    } finally {
+      if (version === renderVersion) {
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        renderInProgress = false;
+        if (!currentStroke) showFeedback("");
+        updateHistoryButtons();
+      }
+    }
+  }
+
   async function renderCanvas() {
     const version = ++renderVersion;
     renderInProgress = true;
@@ -704,8 +726,7 @@
       || (incoming.id !== null && saved.id !== null && String(saved.id) === String(incoming.id)));
     const alreadyDrawn = existing && sameDrawingAction(existing, incoming);
     const latestId = actions.reduce((latest, action) => action.id === null ? latest : Math.max(latest, Number(action.id)), 0);
-    const canAppend = incoming.action_type === "stroke"
-      && incoming.id !== null
+    const canAppend = incoming.id !== null
       && Number(incoming.id) > latestId
       && !renderInProgress
       && !renderScheduled
@@ -713,15 +734,30 @@
       && !actions.some((action) => action.id === null);
     if (!upsertAction(incoming) || alreadyDrawn) return;
     if (canAppend) {
-      drawStroke(incoming);
-      emptyHint.hidden = true;
-      updateHistoryButtons();
+      if (incoming.action_type === "stroke") {
+        drawStroke(incoming);
+        emptyHint.hidden = true;
+        updateHistoryButtons();
+      } else {
+        void applyFillToCurrentCanvas(incoming).then((completed) => {
+          if (completed) {
+            emptyHint.hidden = true;
+            updateHistoryButtons();
+          } else {
+            scheduleRender();
+          }
+        });
+      }
     } else {
       scheduleRender();
     }
   }
 
-  function fillAt(point) {
+  async function fillAt(point) {
+    if (renderInProgress || renderScheduled) {
+      showFeedback("Aguarde o quadro terminar de atualizar.");
+      return;
+    }
     const action = {
       id: null,
       client_id: window.crypto.randomUUID(),
@@ -734,8 +770,14 @@
     redoStack.length = 0;
     captureUndoSnapshot(action.client_id);
     upsertAction(action);
-    void renderCanvas();
-    void saveAction(action);
+    const completed = await applyFillToCurrentCanvas(action);
+    if (completed) {
+      emptyHint.hidden = true;
+      updateHistoryButtons();
+    } else if (!renderInProgress && !renderScheduled) {
+      scheduleRender();
+    }
+    await saveAction(action);
   }
 
   function beginStroke(point) {
