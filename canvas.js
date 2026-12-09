@@ -7,6 +7,8 @@
   const FILL_EDGE_TOLERANCE = 80;
   const MAX_NAME_LENGTH = 24;
   const OWNER_STORAGE_KEY = "cartas-canvas-owner";
+  const UNDO_HISTORY_STORAGE_KEY = "cartas-canvas-undo-history";
+  const UNDO_HISTORY_LIMIT = 3;
   const NAME_STORAGE_KEY = "cartas-canvas-name";
   const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const canvas = document.querySelector("#sharedCanvas");
@@ -33,6 +35,7 @@
   const redoButton = document.querySelector("#redoButton");
   const actions = [];
   const redoStack = [];
+  let undoHistory = [];
   const remoteCursors = new Map();
   let currentStroke = null;
   let tool = "pen";
@@ -68,6 +71,68 @@
   }
 
   const ownerId = createOwnerId();
+
+  function undoHistoryStorageKey() {
+    return UNDO_HISTORY_STORAGE_KEY + ":" + ownerId;
+  }
+
+  function loadUndoHistory() {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(undoHistoryStorageKey()) || "[]");
+      return Array.isArray(saved)
+        ? saved.filter((clientId) => typeof clientId === "string" && UUID_PATTERN.test(clientId)).slice(-UNDO_HISTORY_LIMIT)
+        : [];
+    } catch (error) {
+      console.error("Could not load the undo history:", error);
+      return [];
+    }
+  }
+
+  function saveUndoHistory() {
+    try {
+      window.localStorage.setItem(undoHistoryStorageKey(), JSON.stringify(undoHistory));
+    } catch (error) {
+      console.error("Could not save the undo history:", error);
+      showFeedback("O histórico de desfazer não pôde ser salvo neste dispositivo.");
+    }
+  }
+
+  undoHistory = loadUndoHistory();
+
+  function recordUndoAction(clientId) {
+    undoHistory = undoHistory.filter((savedId) => savedId !== clientId);
+    undoHistory.push(clientId);
+    undoHistory = undoHistory.slice(-UNDO_HISTORY_LIMIT);
+    saveUndoHistory();
+    updateHistoryButtons();
+  }
+
+  function forgetUndoAction(clientId) {
+    const nextHistory = undoHistory.filter((savedId) => savedId !== clientId);
+    if (nextHistory.length === undoHistory.length) return;
+    undoHistory = nextHistory;
+    saveUndoHistory();
+  }
+
+  function reconcileUndoHistory() {
+    const availableIds = new Set(actions
+      .filter((action) => action.owner_id === ownerId && action.id !== null)
+      .map((action) => action.client_id));
+    const nextHistory = undoHistory.filter((clientId) => availableIds.has(clientId)).slice(-UNDO_HISTORY_LIMIT);
+    if (nextHistory.length !== undoHistory.length) {
+      undoHistory = nextHistory;
+      saveUndoHistory();
+    }
+  }
+
+  function getUndoAction() {
+    for (let index = undoHistory.length - 1; index >= 0; index--) {
+      const action = actions.find((item) => item.client_id === undoHistory[index]
+        && item.owner_id === ownerId && item.id !== null);
+      if (action) return action;
+    }
+    return null;
+  }
 
   function loadSavedName() {
     try {
@@ -133,11 +198,14 @@
     const before = actions.length;
     const id = row.id === undefined || row.id === null ? null : String(row.id);
     const clientId = typeof row.client_id === "string" ? row.client_id : "";
+    const removedClientIds = new Set();
     for (let index = actions.length - 1; index >= 0; index--) {
       if ((id && String(actions[index].id) === id) || (clientId && actions[index].client_id === clientId)) {
+        if (actions[index].owner_id === ownerId) removedClientIds.add(actions[index].client_id);
         actions.splice(index, 1);
       }
     }
+    removedClientIds.forEach(forgetUndoAction);
     updateHistoryButtons();
     return actions.length !== before;
   }
@@ -384,6 +452,7 @@
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.stroke) throw new Error(payload.error || "Canvas API returned " + response.status);
       if (!upsertAction(payload.stroke)) throw new Error("Canvas API returned an invalid action");
+      if (payload.stroke.owner_id === ownerId) recordUndoAction(payload.stroke.client_id);
       return true;
     } catch (error) {
       console.error("Could not save canvas action:", error);
@@ -465,21 +534,19 @@
     const payload = await response.json();
     if (!Array.isArray(payload.strokes)) throw new Error("Canvas API returned an invalid response");
     payload.strokes.forEach(upsertAction);
+    reconcileUndoHistory();
     await renderCanvas();
   }
 
   function updateHistoryButtons() {
     if (!undoButton || !redoButton) return;
-    undoButton.disabled = historyBusy || !actions.some((action) => action.owner_id === ownerId && action.id !== null);
+    undoButton.disabled = historyBusy || !getUndoAction();
     redoButton.disabled = historyBusy || redoStack.length === 0;
   }
 
   async function undoLastAction() {
     if (historyBusy) return;
-    const action = actions
-      .filter((item) => item.owner_id === ownerId && item.id !== null)
-      .sort(compareActions)
-      .pop();
+    const action = getUndoAction();
     if (!action) return;
     historyBusy = true;
     updateHistoryButtons();
@@ -492,7 +559,7 @@
       if (!deleted) throw new Error("Canvas API returned an invalid action to undo");
       removeAction({ client_id: deleted.client_id });
       redoStack.push(deleted);
-      if (redoStack.length > 50) redoStack.shift();
+      if (redoStack.length > UNDO_HISTORY_LIMIT) redoStack.shift();
       await renderCanvas();
       showFeedback("Ação desfeita.");
     } catch (error) {
