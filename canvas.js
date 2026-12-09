@@ -36,6 +36,7 @@
   const actions = [];
   const redoStack = [];
   let undoHistory = [];
+  let undoHistoryNeedsBootstrap = false;
   const remoteCursors = new Map();
   let currentStroke = null;
   let tool = "pen";
@@ -78,12 +79,18 @@
 
   function loadUndoHistory() {
     try {
-      const saved = JSON.parse(window.localStorage.getItem(undoHistoryStorageKey()) || "[]");
+      const stored = window.localStorage.getItem(undoHistoryStorageKey());
+      if (stored === null) {
+        undoHistoryNeedsBootstrap = true;
+        return [];
+      }
+      const saved = JSON.parse(stored);
       return Array.isArray(saved)
         ? saved.filter((clientId) => typeof clientId === "string" && UUID_PATTERN.test(clientId)).slice(-UNDO_HISTORY_LIMIT)
         : [];
     } catch (error) {
       console.error("Could not load the undo history:", error);
+      undoHistoryNeedsBootstrap = true;
       return [];
     }
   }
@@ -115,6 +122,16 @@
   }
 
   function reconcileUndoHistory() {
+    if (undoHistoryNeedsBootstrap) {
+      undoHistory = actions
+        .filter((action) => action.owner_id === ownerId && action.id !== null)
+        .sort(compareActions)
+        .slice(-UNDO_HISTORY_LIMIT)
+        .map((action) => action.client_id);
+      undoHistoryNeedsBootstrap = false;
+      saveUndoHistory();
+      return;
+    }
     const availableIds = new Set(actions
       .filter((action) => action.owner_id === ownerId && action.id !== null)
       .map((action) => action.client_id));
