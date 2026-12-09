@@ -35,6 +35,7 @@
   let boardHeight = 1;
   let feedbackTimer = null;
   let renderVersion = 0;
+  let renderInProgress = false;
   let historyBusy = false;
   let channel = null;
   let userName = "";
@@ -229,6 +230,7 @@
 
   async function renderCanvas() {
     const version = ++renderVersion;
+    renderInProgress = true;
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.fillStyle = BOARD_COLOR;
     context.fillRect(0, 0, canvas.width, canvas.height);
@@ -254,6 +256,8 @@
     } catch (error) {
       console.error("Could not render the shared canvas:", error);
       showFeedback("Não foi possível renderizar o quadro neste dispositivo.");
+    } finally {
+      if (version === renderVersion) renderInProgress = false;
     }
   }
 
@@ -495,7 +499,22 @@
     const existing = actions.find((saved) => (incoming.client_id && saved.client_id === incoming.client_id)
       || (incoming.id !== null && saved.id !== null && String(saved.id) === String(incoming.id)));
     const alreadyDrawn = existing && sameDrawingAction(existing, incoming);
-    if (upsertAction(incoming) && !alreadyDrawn) scheduleRender();
+    const latestId = actions.reduce((latest, action) => action.id === null ? latest : Math.max(latest, Number(action.id)), 0);
+    const canAppend = incoming.action_type === "stroke"
+      && incoming.id !== null
+      && Number(incoming.id) > latestId
+      && !renderInProgress
+      && !renderScheduled
+      && !currentStroke
+      && !actions.some((action) => action.id === null);
+    if (!upsertAction(incoming) || alreadyDrawn) return;
+    if (canAppend) {
+      drawStroke(incoming);
+      emptyHint.hidden = true;
+      updateHistoryButtons();
+    } else {
+      scheduleRender();
+    }
   }
 
   function fillAt(point) {
