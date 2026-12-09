@@ -362,7 +362,7 @@
   }
 
   async function saveCanvasCache() {
-    if (!window.indexedDB || currentStroke || actions.some((action) => action.id === null)) return;
+    if (!hasLoadedSavedActions || !window.indexedDB || currentStroke || actions.some((action) => action.id === null)) return;
     const saveToken = ++canvasCacheSaveToken;
     const baseActionId = latestPersistedActionId();
     try {
