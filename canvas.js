@@ -3,7 +3,7 @@
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Oimre__QlzQQA8WMg2yR4Q_ZealTRzH";
   const BOARD_COLOR = "#f5eedc";
   const MAX_POINTS = 500;
-  const FILL_CORE_TOLERANCE = 10;
+  const FILL_CORE_TOLERANCE = 0;
   const FILL_EDGE_TOLERANCE = 80;
   const MAX_NAME_LENGTH = 24;
   const OWNER_STORAGE_KEY = "cartas-canvas-owner";
