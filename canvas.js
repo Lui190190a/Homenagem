@@ -3,7 +3,8 @@
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Oimre__QlzQQA8WMg2yR4Q_ZealTRzH";
   const BOARD_COLOR = "#f5eedc";
   const MAX_POINTS = 500;
-  const FILL_EDGE_TOLERANCE = 56;
+  const FILL_CORE_TOLERANCE = 10;
+  const FILL_EDGE_TOLERANCE = 80;
   const MAX_NAME_LENGTH = 24;
   const OWNER_STORAGE_KEY = "cartas-canvas-owner";
   const NAME_STORAGE_KEY = "cartas-canvas-name";
@@ -195,29 +196,42 @@
     const point = action.points[0];
     const seedX = Math.min(width - 1, Math.floor(point[0] * width));
     const seedY = Math.min(height - 1, Math.floor(point[1] * height));
-    const seedOffset = (seedY * width + seedX) * 4;
+    const seedIndex = seedY * width + seedX;
+    const seedOffset = seedIndex * 4;
     const targetR = pixels[seedOffset];
     const targetG = pixels[seedOffset + 1];
     const targetB = pixels[seedOffset + 2];
-    const matchesTarget = (offset) => Math.abs(pixels[offset] - targetR) <= FILL_EDGE_TOLERANCE
-      && Math.abs(pixels[offset + 1] - targetG) <= FILL_EDGE_TOLERANCE
-      && Math.abs(pixels[offset + 2] - targetB) <= FILL_EDGE_TOLERANCE;
     const fillColor = parseColor(action.color);
     if (targetR === fillColor[0] && targetG === fillColor[1] && targetB === fillColor[2]) return true;
 
-    const queue = new Int32Array(width * height);
+    const pixelCount = width * height;
+    const visited = new Uint8Array(pixelCount);
+    const queue = new Int32Array(pixelCount);
     let head = 0;
     let tail = 0;
-    function enqueue(pixelIndex) {
+    function isNearTarget(offset, tolerance) {
+      return Math.abs(pixels[offset] - targetR) <= tolerance
+        && Math.abs(pixels[offset + 1] - targetG) <= tolerance
+        && Math.abs(pixels[offset + 2] - targetB) <= tolerance;
+    }
+    function paint(pixelIndex) {
       const offset = pixelIndex * 4;
-      if (!matchesTarget(offset)) return;
       pixels[offset] = fillColor[0];
       pixels[offset + 1] = fillColor[1];
       pixels[offset + 2] = fillColor[2];
+      pixels[offset + 3] = 255;
+    }
+    function enqueue(pixelIndex) {
+      if (visited[pixelIndex]) return;
+      visited[pixelIndex] = 2;
+      const offset = pixelIndex * 4;
+      if (!isNearTarget(offset, FILL_CORE_TOLERANCE)) return;
+      visited[pixelIndex] = 1;
+      paint(pixelIndex);
       queue[tail++] = pixelIndex;
     }
 
-    enqueue(seedY * width + seedX);
+    enqueue(seedIndex);
     while (head < tail) {
       const pixelIndex = queue[head++];
       const x = pixelIndex % width;
@@ -231,6 +245,32 @@
         if (version !== renderVersion) return false;
       }
     }
+
+    // Paint one antialiased edge pixel around the detected area without
+    // allowing the fill to travel through softened drawing or eraser edges.
+    for (let index = 0; index < tail; index++) {
+      const pixelIndex = queue[index];
+      const x = pixelIndex % width;
+      const y = Math.floor(pixelIndex / width);
+      const neighbors = [];
+      if (x > 0) neighbors.push(pixelIndex - 1);
+      if (x + 1 < width) neighbors.push(pixelIndex + 1);
+      if (y > 0) neighbors.push(pixelIndex - width);
+      if (y + 1 < height) neighbors.push(pixelIndex + width);
+      for (const neighbor of neighbors) {
+        if (visited[neighbor] === 1) continue;
+        const offset = neighbor * 4;
+        if (isNearTarget(offset, FILL_EDGE_TOLERANCE)) {
+          visited[neighbor] = 1;
+          paint(neighbor);
+        }
+      }
+      if (index % 32000 === 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+        if (version !== renderVersion) return false;
+      }
+    }
+
     if (version !== renderVersion) return false;
     context.putImageData(image, 0, 0);
     return true;
