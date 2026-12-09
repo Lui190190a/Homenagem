@@ -64,7 +64,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public, realtime
-as $
+as $broadcast$
 begin
   perform realtime.send(
     payload => jsonb_build_object(
@@ -82,7 +82,7 @@ begin
   if TG_OP = 'DELETE' then return OLD; end if;
   return NEW;
 end;
-$;
+$broadcast$;
 revoke all on function public.broadcast_canvas_strokes() from public, anon, authenticated;
 
 drop trigger if exists canvas_strokes_broadcast_insert on public.canvas_strokes;
