@@ -25,7 +25,7 @@ Campos principais: id, position, name, theme, theme_label, subtitle, card_note, 
 
 ## Mural colaborativo
 
-A página canvas.html oferece um quadro compartilhado com desenho sincronizado em tempo real pelo Supabase Realtime (WebSocket). Não é necessário cadastro: é possível desenhar com caneta, apagar e preencher regiões com o balde. Desfazer e refazer afetam somente as ações feitas naquele dispositivo.
+A página canvas.html oferece um quadro compartilhado com desenho sincronizado em tempo real pelo Supabase Realtime (WebSocket). Não é necessário cadastro: é possível desenhar com caneta, apagar e preencher regiões com o balde. Desfazer e refazer afetam somente as ações feitas naquele dispositivo. Cada dispositivo mantém no máximo três ações no histórico de desfazer; ações anteriores continuam no mural, mas deixam de ser reversíveis por esse botão.
 
 O quadro mantém a mesma proporção 16:10 em todos os dispositivos para evitar que os desenhos sejam espremidos ou esticados. A resolução interna se adapta à tela e é limitada para reduzir o uso de memória em celulares e dispositivos modestos. O preenchimento é processado em blocos para manter a interface responsiva. O banco conserva as 1.000 ações mais recentes.
 
