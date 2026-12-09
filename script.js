@@ -117,10 +117,16 @@ function ensureIsaqueSceneArt(view) {
   view.insertAdjacentHTML("beforeend", `<div class="isaque-scene-art" aria-hidden="true"><svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m41 89 74-33 64 32-74 35-64-34Z" fill="#F3D8C5" fill-opacity=".12" stroke="#F5D8C4" stroke-opacity=".82" stroke-width="3"/><path d="m51 91 51 27m59-27-53 31" stroke="#F1AA84" stroke-width="3"/><path d="m242 190 101-137m-85 149L360 65" stroke="#F0B18C" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/><path d="m260 181 72-97 24 17-72 97-25 8 1-25Z" fill="#D99E77" fill-opacity=".34" stroke="#FFE8D6" stroke-width="3" stroke-linejoin="round"/><path d="m332 84 21-35 24 18-21 34" fill="#E9D5C4" fill-opacity=".3" stroke="#FFE8D6" stroke-width="3" stroke-linejoin="round"/><path d="M56 195h68v44H56z" fill="#201D2A" fill-opacity=".55" stroke="#D5B8C4" stroke-width="2"/><path d="m68 224 14-17 12 11 17-20" stroke="#F0B18C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="m43 56-15-8m24-7-4-17m202 36-11-14m29-1 2-18m81 179 18-4m-14-14 11-13" stroke="#F3D6C3" stroke-width="3" stroke-linecap="round"/></svg></div>`);
 }
 
+function clearSceneArt(view) {
+  view.querySelectorAll(".madu-scene-art, .luis-scene-art, .gustavo-scene-art, .isaque-scene-art")
+    .forEach((art) => art.remove());
+}
+
 function openGate(person) {
   activePerson = person;
   gateView.dataset.theme = person.theme;
   gateView.dataset.personId = person.id;
+  clearSceneArt(gateView);
   ensureMaduSceneArt(gateView);
   ensureLuisSceneArt(gateView);
   ensureGustavoSceneArt(gateView);
@@ -143,6 +149,7 @@ function openLetter(person, letter) {
   activePerson = person;
   letterView.dataset.theme = person.theme;
   letterView.dataset.personId = person.id;
+  clearSceneArt(letterView);
   ensureMaduSceneArt(letterView);
   ensureLuisSceneArt(letterView);
   ensureGustavoSceneArt(letterView);
