@@ -35,7 +35,7 @@ function renderPeople() {
       <span class="card-glint" aria-hidden="true"></span>
       ${person.id === "arcade" ? `<span class="luis-card-art" aria-hidden="true"><svg viewBox="0 0 190 145" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23 101h74l12-29-11-23H39L23 76v25Z" fill="#B9E9DC" fill-opacity=".13" stroke="#C9F5E9" stroke-width="3"/><path d="M39 80h51l-7-20H48L39 80Z" fill="#9DD9D1" fill-opacity=".3" stroke="#D7FFF1" stroke-width="2"/><path d="M43 101a10 10 0 1 0 0 .1m45-.1a10 10 0 1 0 0 .1" stroke="#F2B28E" stroke-width="5"/><path d="M56 131h89m-67 0 18-20 16 20m34 0h11l9-13-12-18h-24l-13 18h-15" stroke="#F3B58F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="101" cy="131" r="7" stroke="#F3B58F" stroke-width="3"/><circle cx="148" cy="131" r="7" stroke="#F3B58F" stroke-width="3"/><path d="M132 30h35v28h-35zM143 36v16m-8-8h16m29 21-5 7m-16-39 7-7" stroke="#FFDB9B" stroke-width="3" stroke-linecap="round"/></svg></span>` : ""}
       ${person.id === "pessoa-03" ? `<span class="gustavo-card-art" aria-hidden="true"><svg viewBox="0 0 190 145" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 104V78h17V62h18V48h18v16h18v16h16v24H19Z" fill="#355644" stroke="#BDE6A5" stroke-width="2"/><path d="M40 104V84h18v20m19 0V78h18v26" fill="#7FA76F"/><path d="M110 112 148 43l8 5-37 69-10 7 1-12Z" fill="#D4C47A" stroke="#F5E8B2" stroke-width="2"/><path d="m145 45 9-19 10 6-8 17" stroke="#F5E8B2" stroke-width="3" stroke-linejoin="round"/><path d="M122 90h52v32h-52z" fill="#203A32" stroke="#A9D8B3" stroke-width="2"/><path d="M133 101h7m7 0h7m7 0h-7m-21 10h7m7 0h7" stroke="#A9D8B3" stroke-width="3" stroke-linecap="round"/><path d="M28 32h16m-8-8v16m119 85h2m10 0h2" stroke="#F4D889" stroke-width="3" stroke-linecap="round"/></svg></span>` : ""}
-      ${person.id === "cosmos" ? `<span class="madu-card-art" aria-hidden="true"><span class="madu-art-pencil">✎</span><span class="madu-art-cloud"><i aria-label="acento agudo">´</i></span><span class="madu-art-spark">✦</span></span>` : ""}
+      ${person.id === "pessoa-04" ? `<span class="isaque-card-art" aria-hidden="true"><svg viewBox="0 0 190 145" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M33 111 67 31l23 36-30 48-27 9Z" fill="#F1D9C8" stroke="#FFF1E5" stroke-width="3" stroke-linejoin="round"/><path d="m67 31 13-12 23 36-13 12-23-36Z" fill="#DBA67F" stroke="#FFF1E5" stroke-width="3" stroke-linejoin="round"/><path d="m61 115 89-84M71 127l89-84M29 70l-17-8m24-8-11-16m87 89 20 9m-3-31 18 2" stroke="#F0B28F" stroke-width="3" stroke-linecap="round"/><path d="M120 37h37v28h-37z" fill="#241D31" stroke="#E8C7B1" stroke-width="2"/><path d="m128 55 7-9 6 7 7-10" stroke="#F0B28F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m43 28 2-8m-6 4 8 2m101 91 2-8m-6 4 8 2" stroke="#FFF1E5" stroke-width="2" stroke-linecap="round"/></svg></span>` : ""}\n      ${person.id === "cosmos" ? `<span class="madu-card-art" aria-hidden="true"><span class="madu-art-pencil">✎</span><span class="madu-art-cloud"><i aria-label="acento agudo">´</i></span><span class="madu-art-spark">✦</span></span>` : ""}
       <span class="card-orbit-mark" aria-hidden="true">${escapeHtml(person.symbol)}</span>
     </button>
   `).join("");
@@ -111,17 +111,22 @@ function ensureMaduSceneArt(view) {
   </div>`);
 }
 
+function ensureIsaqueSceneArt(view) {
+  if (view.dataset.personId !== "pessoa-04" || view.querySelector(".isaque-scene-art")) return;
+  view.insertAdjacentHTML("beforeend", `<div class="isaque-scene-art" aria-hidden="true"><svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="m41 89 74-33 64 32-74 35-64-34Z" fill="#F3D8C5" fill-opacity=".12" stroke="#F5D8C4" stroke-opacity=".82" stroke-width="3"/><path d="m51 91 51 27m59-27-53 31" stroke="#F1AA84" stroke-width="3"/><path d="m242 190 101-137m-85 149L360 65" stroke="#F0B18C" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/><path d="m260 181 72-97 24 17-72 97-25 8 1-25Z" fill="#D99E77" fill-opacity=".34" stroke="#FFE8D6" stroke-width="3" stroke-linejoin="round"/><path d="m332 84 21-35 24 18-21 34" fill="#E9D5C4" fill-opacity=".3" stroke="#FFE8D6" stroke-width="3" stroke-linejoin="round"/><path d="M56 195h68v44H56z" fill="#201D2A" fill-opacity=".55" stroke="#D5B8C4" stroke-width="2"/><path d="m68 224 14-17 12 11 17-20" stroke="#F0B18C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="m43 56-15-8m24-7-4-17m202 36-11-14m29-1 2-18m81 179 18-4m-14-14 11-13" stroke="#F3D6C3" stroke-width="3" stroke-linecap="round"/></svg></div>`);
+}
+
 function openGate(person) {
   activePerson = person;
   gateView.dataset.theme = person.theme;
   gateView.dataset.personId = person.id;
   ensureMaduSceneArt(gateView);
   ensureLuisSceneArt(gateView);
-  ensureGustavoSceneArt(gateView);
+  ensureGustavoSceneArt(gateView);\n  ensureIsaqueSceneArt(gateView);
   document.querySelector("#gateIndex").textContent = `CARTA 0${PEOPLE.indexOf(person) + 1} / 0${PEOPLE.length}`;
   document.querySelector("#gateSymbol").textContent = person.symbol;
   document.querySelector("#gateEyebrow").textContent = person.themeLabel;
-  document.querySelector("#gateIntro").textContent = person.id === "cosmos" ? "Entre rabiscos, personagens e uma lembrança que virou piada nossa." : person.subtitle;
+  document.querySelector("#gateIntro").textContent = person.id === "cosmos" ? "Entre rabiscos, personagens e uma lembrança que virou piada nossa." : person.id === "pessoa-04" ? "Entre animes, sessões de RPG e histórias da nossa turma." : person.subtitle;
   document.querySelector("#questionLabel").textContent = person.question;
   document.querySelector("#gateContent h2").innerHTML = `Antes de abrir,<br><em>uma lembrança.</em>`;
   memoryAnswer.value = "";
@@ -139,7 +144,7 @@ function openLetter(person, letter) {
   letterView.dataset.personId = person.id;
   ensureMaduSceneArt(letterView);
   ensureLuisSceneArt(letterView);
-  ensureGustavoSceneArt(letterView);
+  ensureGustavoSceneArt(letterView);\n  ensureIsaqueSceneArt(letterView);
   document.querySelector("#letterIndex").textContent = `UMA CARTA SÓ SUA · ${person.name.toUpperCase()}`;
   document.querySelector("#letterTag").innerHTML = `<span>✳</span> ${escapeHtml(person.themeLabel).toUpperCase()}`;
   document.querySelector("#letterDate").textContent = letter.date;
