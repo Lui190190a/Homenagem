@@ -28,7 +28,7 @@
 .canvas-width-control input { width: min(150px, 100%); accent-color: #c9b58b; cursor: pointer; }
 .canvas-name-control input { width: min(180px, 36vw); min-height: 34px; padding: 0 9px; border: 1px solid rgba(230,225,209,.2); border-radius: 3px; color: #f1ede2; background: rgba(255,255,255,.04); font: 11px var(--mono); letter-spacing: 0; }
 .canvas-name-control input::placeholder { color: #899487; }
-.canvas-board { position: relative; isolation: isolate; height: min(78vh, 900px); min-height: 460px; overflow: hidden; border: 1px solid rgba(25,34,28,.15); border-radius: 3px; background: #f5eedc; box-shadow: inset 0 1px 5px rgba(31,42,33,.08); }
+.canvas-board { position: relative; isolation: isolate; width: 100%; height: auto; aspect-ratio: 16 / 10; min-height: 0; overflow: hidden; border: 1px solid rgba(25,34,28,.15); border-radius: 3px; background: #f5eedc; box-shadow: inset 0 1px 5px rgba(31,42,33,.08); }
 .canvas-board::before { content: ''; position: absolute; z-index: 2; inset: 0; pointer-events: none; opacity: .7; background: repeating-linear-gradient(to bottom, transparent 0, transparent 36px, rgba(119,151,177,.18) 36px, rgba(119,151,177,.18) 37px); }
 #sharedCanvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; background: #f5eedc; touch-action: none; cursor: crosshair; }
 #sharedCanvas.is-bucket { cursor: cell; }
@@ -55,7 +55,7 @@
   .canvas-width-control input { width: 52%; }
   .canvas-name-control { flex: 1 1 100%; justify-content: space-between; }
   .canvas-name-control input { width: min(66%, 320px); min-height: 40px; }
-  .canvas-board { height: min(72svh, 820px); min-height: 380px; }
+  .canvas-board { height: auto; aspect-ratio: 16 / 10; min-height: 0; }
   .canvas-footer { flex-direction: column; gap: 4px; }
 }
 @media (max-width: 390px) {
