@@ -415,3 +415,30 @@ h1, h2, p { margin-top: 0; }
  .luis-scene-art {right:-27px;bottom:18px;width:220px;opacity:.28;}
 }
 @media(prefers-reduced-motion:reduce) {.luis-scene-art {transform:none;}}
+\n\n/* Gustavo: biomas pixelados, ferramentas de Terraria e código da Game Jam. */
+.person-card[data-person-id="pessoa-03"] { background:radial-gradient(ellipse at 82% 22%,rgba(209,190,108,.19),transparent 23%),radial-gradient(ellipse at 78% 79%,rgba(111,183,137,.23),transparent 30%),linear-gradient(132deg,#14251e,#244033 56%,#37463a); }
+.person-card[data-person-id="pessoa-03"]::before { width:225px;height:195px;right:-12px;top:19px;border:1px solid rgba(187,226,158,.45);border-radius:2px;box-shadow:0 0 0 12px rgba(184,221,155,.045),0 0 0 28px rgba(220,198,120,.04);background:linear-gradient(180deg,rgba(151,202,168,.08),rgba(31,57,41,.08));image-rendering:pixelated; }
+.person-card[data-person-id="pessoa-03"]::after { width:138px;height:132px;right:28px;top:47px;border:2px solid rgba(191,223,165,.72);border-radius:2px;background:linear-gradient(180deg,rgba(145,191,154,.16),rgba(28,52,40,.34));box-shadow:0 0 24px rgba(143,204,144,.12); }
+.gustavo-card-art { position:absolute;z-index:1;right:13px;top:48px;width:174px;height:140px;pointer-events:none; }
+.gustavo-card-art svg { width:100%;height:100%;filter:drop-shadow(0 3px 6px rgba(5,14,8,.42)); }
+.gustavo-scene-art { position:absolute;z-index:0;right:clamp(14px,6vw,98px);bottom:clamp(22px,7vh,84px);width:clamp(230px,36vw,420px);opacity:.57;pointer-events:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.24)); }
+.gustavo-scene-art svg { display:block;width:100%;height:auto;overflow:visible; }
+.gate-view[data-person-id="pessoa-03"] .scene-backdrop,.letter-view[data-person-id="pessoa-03"] .scene-backdrop { background:radial-gradient(ellipse at 18% 19%,rgba(116,178,134,.18),transparent 30%),radial-gradient(ellipse at 84% 76%,rgba(222,198,113,.13),transparent 29%),linear-gradient(135deg,#101b18,#1d3428 55%,#344135); }
+.gate-view[data-person-id="pessoa-03"] .scene-backdrop::before,.letter-view[data-person-id="pessoa-03"] .scene-backdrop::before { content:"";position:absolute;inset:0;opacity:.16;background-image:linear-gradient(rgba(183,222,164,.48) 1px,transparent 1px),linear-gradient(90deg,rgba(183,222,164,.48) 1px,transparent 1px);background-size:36px 36px;mask-image:linear-gradient(90deg,transparent,black 30%,black 80%,transparent); }
+.gate-view[data-person-id="pessoa-03"] .gate-symbol { border-radius:3px;color:#c1dda0;border-color:rgba(188,220,159,.55);background:linear-gradient(145deg,rgba(90,157,107,.2),rgba(210,191,105,.12)); }
+.gate-view[data-person-id="pessoa-03"] .gate-eyebrow { color:#d7c77d; }
+.gate-view[data-person-id="pessoa-03"] .question-label { color:#d7e8d1; }
+.gate-view[data-person-id="pessoa-03"] .answer-field-wrap input { border-color:rgba(178,217,164,.45);background:rgba(9,21,16,.58); }
+.gate-view[data-person-id="pessoa-03"] .answer-field-wrap input:focus { border-color:#d7c77d;box-shadow:0 0 0 4px rgba(215,199,125,.14); }
+.gate-view[data-person-id="pessoa-03"] .unlock-button { border-color:#c6dba3;color:#17251c;background:linear-gradient(100deg,#c8dda4,#e3d18a 50%,#95c4a0); }
+.letter-view[data-person-id="pessoa-03"] .notebook-paper { background-color:#f2efdf;background-image:linear-gradient(135deg,rgba(155,200,143,.12),transparent 45%),radial-gradient(ellipse at 94% 8%,rgba(217,201,128,.16),transparent 25%);box-shadow:0 35px 90px rgba(0,0,0,.38),7px 0 0 rgba(216,219,197,.75),10px 0 0 rgba(39,56,42,.2); }
+.letter-view[data-person-id="pessoa-03"] .notebook-paper::before { background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,rgba(116,161,135,.2) 36px,transparent 37px),linear-gradient(90deg,transparent 0 95%,rgba(187,203,134,.1) 95% 100%); }
+.letter-view[data-person-id="pessoa-03"] .paper-bottom-doodle { color:#719f68; }
+.letter-view[data-person-id="pessoa-03"] .letter-decoration-one { color:#d1c276; }
+.letter-view[data-person-id="pessoa-03"] .letter-decoration-two { color:#9dcca0; }
+@media(max-width:620px) {
+ .gustavo-card-art {right:5px;top:53px;width:138px;height:112px;opacity:.95;}
+ .person-card[data-person-id="pessoa-03"]::after {right:12px;width:118px;height:108px;}
+ .gustavo-scene-art {right:-28px;bottom:18px;width:222px;opacity:.28;}
+}
+@media(prefers-reduced-motion:reduce) {.gustavo-scene-art {transform:none;}}
