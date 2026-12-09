@@ -18,6 +18,10 @@
   const widthValue = document.querySelector("#widthValue");
   const displayName = document.querySelector("#displayName");
   const cursorLayer = document.querySelector("#cursorLayer");
+  const pointerCursor = document.querySelector("#pointerCursor");
+  const pointerCursorLabel = pointerCursor.querySelector(".drawing-cursor-label");
+  const brushStatus = document.querySelector("#brushStatus");
+  const brushSwatch = document.querySelector("#brushSwatch");
   const keyboardCursor = document.querySelector("#keyboardCursor");
   const keyboardPosition = document.querySelector("#keyboardPosition");
   const penTool = document.querySelector("#penTool");
@@ -555,6 +559,7 @@
     }
     event.preventDefault();
     const point = getPoint(event);
+    movePointerCursor(point);
     sendCursor(point, true, colorInput.value);
     if (tool === "bucket") {
       fillAt(point);
@@ -568,6 +573,7 @@
     const samples = typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [event];
     const lastSample = samples[samples.length - 1] || event;
     const cursorPoint = getPoint(lastSample);
+    movePointerCursor(cursorPoint);
     sendCursor(cursorPoint, true, tool === "eraser" ? BOARD_COLOR : colorInput.value);
     if (!currentStroke) return;
     for (const sample of samples) appendStrokePoint(currentStroke, getPoint(sample));
@@ -576,6 +582,7 @@
   function finishStroke(event) {
     if (!currentStroke) return;
     if (event && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    if (event && (event.pointerType === "touch" || event.type === "pointercancel")) pointerCursor.hidden = true;
     const finished = currentStroke;
     currentStroke = null;
     redoStack.length = 0;
@@ -645,6 +652,28 @@
     }
   }
 
+  function updateBrushIndicator() {
+    const width = Number(widthInput.value);
+    const color = tool === "eraser" ? BOARD_COLOR : colorInput.value;
+    const toolLabel = tool === "pen" ? "Caneta" : tool === "eraser" ? "Borracha" : "Balde";
+    const description = tool === "bucket" ? toolLabel : `${toolLabel} · ${width} px`;
+    widthValue.value = width + " px";
+    brushStatus.textContent = description;
+    brushStatus.dataset.tool = tool;
+    brushStatus.style.setProperty("--brush-color", color);
+    brushSwatch.style.setProperty("--brush-color", color);
+    pointerCursor.dataset.tool = tool;
+    pointerCursorLabel.textContent = description;
+    pointerCursor.style.setProperty("--brush-size", width + "px");
+    pointerCursor.style.setProperty("--brush-color", color);
+  }
+
+  function movePointerCursor(point) {
+    pointerCursor.style.left = (point[0] * 100) + "%";
+    pointerCursor.style.top = (point[1] * 100) + "%";
+    pointerCursor.hidden = false;
+  }
+
   function setTool(nextTool) {
     tool = nextTool;
     const activeTools = { pen: penTool, eraser: eraserTool, bucket: bucketTool };
@@ -655,6 +684,7 @@
     });
     colorInput.disabled = nextTool === "eraser";
     canvas.classList.toggle("is-bucket", nextTool === "bucket");
+    updateBrushIndicator();
   }
 
   canvas.addEventListener("pointerdown", handlePointerDown);
@@ -663,6 +693,7 @@
   canvas.addEventListener("pointercancel", finishStroke);
   canvas.addEventListener("pointerleave", () => {
     if (currentStroke) return;
+    pointerCursor.hidden = true;
     const point = pendingCursor ? [pendingCursor.x, pendingCursor.y] : [0, 0];
     sendCursor(point, false, colorInput.value);
   });
@@ -693,7 +724,8 @@
       showFeedback("O nome não pôde ser salvo neste dispositivo.");
     }
   });
-  widthInput.addEventListener("input", () => { widthValue.value = widthInput.value + " px"; });
+  widthInput.addEventListener("input", updateBrushIndicator);
+  colorInput.addEventListener("input", updateBrushIndicator);
   document.addEventListener("keydown", (event) => {
     const target = event.target;
     if (!(event.ctrlKey || event.metaKey) || target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable='true']")) return;
@@ -720,6 +752,7 @@
   }, 1500);
   resizeCanvas();
   updateHistoryButtons();
+  updateBrushIndicator();
 
   loadSavedActions().catch((error) => {
     console.error("Could not load saved canvas actions:", error);
