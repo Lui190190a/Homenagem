@@ -248,18 +248,18 @@
 
     // Paint one antialiased edge pixel around the detected area without
     // allowing the fill to travel through softened drawing or eraser edges.
+    function paintEdge(neighbor) {
+      if (visited[neighbor] === 1) return;
+      const offset = neighbor * 4;
+      if (isNearTarget(offset, FILL_EDGE_TOLERANCE)) {
+        visited[neighbor] = 1;
+        paint(neighbor);
+      }
+    }
     for (let index = 0; index < tail; index++) {
       const pixelIndex = queue[index];
       const x = pixelIndex % width;
       const y = Math.floor(pixelIndex / width);
-      function paintEdge(neighbor) {
-        if (visited[neighbor] === 1) return;
-        const offset = neighbor * 4;
-        if (isNearTarget(offset, FILL_EDGE_TOLERANCE)) {
-          visited[neighbor] = 1;
-          paint(neighbor);
-        }
-      }
       if (x > 0) paintEdge(pixelIndex - 1);
       if (x + 1 < width) paintEdge(pixelIndex + 1);
       if (y > 0) paintEdge(pixelIndex - width);
