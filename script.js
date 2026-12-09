@@ -128,7 +128,6 @@ function openGate(person) {
   document.querySelector("#gateIndex").textContent = `CARTA 0${PEOPLE.indexOf(person) + 1} / 0${PEOPLE.length}`;
   document.querySelector("#gateSymbol").textContent = person.symbol;
   document.querySelector("#gateEyebrow").textContent = person.themeLabel;
-  document.querySelector("#gateIntro").textContent = person.id === "cosmos" ? "Entre rabiscos, personagens e uma lembrança que virou piada nossa." : person.id === "pessoa-04" ? "Entre animes, sessões de RPG e histórias da nossa turma." : person.subtitle;
   document.querySelector("#questionLabel").textContent = person.question;
   document.querySelector("#gateContent h2").innerHTML = `Antes de abrir,<br><em>uma lembrança.</em>`;
   memoryAnswer.value = "";
