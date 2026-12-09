@@ -3,6 +3,7 @@
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Oimre__QlzQQA8WMg2yR4Q_ZealTRzH";
   const BOARD_COLOR = "#f5eedc";
   const MAX_POINTS = 500;
+  const FILL_EDGE_TOLERANCE = 56;
   const MAX_NAME_LENGTH = 24;
   const OWNER_STORAGE_KEY = "cartas-canvas-owner";
   const NAME_STORAGE_KEY = "cartas-canvas-name";
@@ -198,6 +199,9 @@
     const targetR = pixels[seedOffset];
     const targetG = pixels[seedOffset + 1];
     const targetB = pixels[seedOffset + 2];
+    const matchesTarget = (offset) => Math.abs(pixels[offset] - targetR) <= FILL_EDGE_TOLERANCE
+      && Math.abs(pixels[offset + 1] - targetG) <= FILL_EDGE_TOLERANCE
+      && Math.abs(pixels[offset + 2] - targetB) <= FILL_EDGE_TOLERANCE;
     const fillColor = parseColor(action.color);
     if (targetR === fillColor[0] && targetG === fillColor[1] && targetB === fillColor[2]) return true;
 
@@ -206,7 +210,7 @@
     let tail = 0;
     function enqueue(pixelIndex) {
       const offset = pixelIndex * 4;
-      if (pixels[offset] !== targetR || pixels[offset + 1] !== targetG || pixels[offset + 2] !== targetB) return;
+      if (!matchesTarget(offset)) return;
       pixels[offset] = fillColor[0];
       pixels[offset + 1] = fillColor[1];
       pixels[offset + 2] = fillColor[2];
