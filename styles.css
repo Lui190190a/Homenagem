@@ -267,3 +267,9 @@ h1, h2, p { margin-top: 0; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .cursor-glow { display: none; }
 }
+
+.notebook-paper { --paper-line-height: 37px; }
+.letter-body { display: flow-root; line-height: var(--paper-line-height); }
+.letter-body p { margin: 0 0 var(--paper-line-height); }
+.letter-signoff { margin: 0; line-height: var(--paper-line-height); }
+.letter-signature { margin: 0; line-height: var(--paper-line-height); }
