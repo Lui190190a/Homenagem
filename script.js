@@ -121,7 +121,11 @@ function showToast(message) {
 
 function createConfetti(theme) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const colors = theme === "arcade" ? ["#9fe2ca", "#e9d08c", "#f0eee1", "#78bcb1"] : ["#d5c4ec", "#c5b48c", "#f0eee1", "#a99ac7"];
+  const colors = theme === "arcade"
+    ? ["#9fe2ca", "#e9d08c", "#f0eee1", "#78bcb1"]
+    : theme === "atelier"
+      ? ["#f3b49b", "#f0d48d", "#d4b8ec", "#a9d8d1"]
+      : ["#d5c4ec", "#c5b48c", "#f0eee1", "#a99ac7"];
   for (let i = 0; i < 28; i++) {
     const piece = document.createElement("span");
     piece.className = "confetti";
