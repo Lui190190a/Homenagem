@@ -18,6 +18,8 @@
   const widthValue = document.querySelector("#widthValue");
   const displayName = document.querySelector("#displayName");
   const cursorLayer = document.querySelector("#cursorLayer");
+  const keyboardCursor = document.querySelector("#keyboardCursor");
+  const keyboardPosition = document.querySelector("#keyboardPosition");
   const penTool = document.querySelector("#penTool");
   const eraserTool = document.querySelector("#eraserTool");
   const bucketTool = document.querySelector("#bucketTool");
@@ -40,6 +42,10 @@
   let cursorTimer = null;
   let lastCursorSentAt = 0;
   let cursorSendErrorShown = false;
+  let keyboardPoint = [0.5, 0.5];
+  let keyboardDrawing = false;
+  let keyboardAnnouncementTimer = null;
+  let renderScheduled = false;
 
   function createOwnerId() {
     try {
@@ -127,6 +133,14 @@
     }
     updateHistoryButtons();
     return actions.length !== before;
+  }
+
+  function sameDrawingAction(first, second) {
+    return first.action_type === second.action_type
+      && first.color === second.color
+      && first.line_width === second.line_width
+      && first.points.length === second.points.length
+      && first.points.every((point, index) => point[0] === second.points[index][0] && point[1] === second.points[index][1]);
   }
 
   function compareActions(first, second) {
@@ -286,6 +300,22 @@
     context.restore();
   }
 
+  function appendStrokePoint(stroke, point) {
+    let points = stroke.points;
+    let last = points[points.length - 1];
+    if (Math.hypot(point[0] - last[0], point[1] - last[1]) < 0.00015) return;
+    if (points.length >= MAX_POINTS) {
+      const compacted = [points[0]];
+      for (let index = 2; index < points.length - 1; index += 2) compacted.push(points[index]);
+      if (points.length > 1) compacted.push(points[points.length - 1]);
+      stroke.points = compacted;
+      points = stroke.points;
+      last = points[points.length - 1];
+    }
+    points.push(point);
+    drawSegment(last, point, stroke);
+  }
+
   async function saveAction(action) {
     try {
       const response = await fetch("/api/canvas", {
@@ -303,7 +333,6 @@
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.stroke) throw new Error(payload.error || "Canvas API returned " + response.status);
       if (!upsertAction(payload.stroke)) throw new Error("Canvas API returned an invalid action");
-      await renderCanvas();
       return true;
     } catch (error) {
       console.error("Could not save canvas action:", error);
@@ -446,34 +475,46 @@
     updateHistoryButtons();
   }
 
-  function handleBroadcast(message, type) {
-    const payload = message && message.payload ? message.payload : message;
-    const row = type === "DELETE" ? payload.old : payload.new;
-    const changed = type === "DELETE" ? removeAction(row) : upsertAction(row);
-    if (changed) void renderCanvas();
+  function scheduleRender() {
+    if (renderScheduled) return;
+    renderScheduled = true;
+    window.requestAnimationFrame(() => {
+      renderScheduled = false;
+      void renderCanvas();
+    });
   }
 
-  function handlePointerDown(event) {
-    if (event.button !== undefined && event.button !== 0) return;
-    event.preventDefault();
-    const point = getPoint(event);
-    sendCursor(point, true, colorInput.value);
-    if (tool === "bucket") {
-      const action = {
-        id: null,
-        client_id: window.crypto.randomUUID(),
-        owner_id: ownerId,
-        action_type: "fill",
-        color: colorInput.value,
-        line_width: Number(widthInput.value),
-        points: [point]
-      };
-      redoStack.length = 0;
-      upsertAction(action);
-      void renderCanvas();
-      void saveAction(action);
+  function handleBroadcast(message, type) {
+    const payload = message && message.payload ? message.payload : message;
+    if (type === "DELETE") {
+      if (removeAction(payload.old)) scheduleRender();
       return;
     }
+    const incoming = normalizeAction(payload.new);
+    if (!incoming) return;
+    const existing = actions.find((saved) => (incoming.client_id && saved.client_id === incoming.client_id)
+      || (incoming.id !== null && saved.id !== null && String(saved.id) === String(incoming.id)));
+    const alreadyDrawn = existing && sameDrawingAction(existing, incoming);
+    if (upsertAction(incoming) && !alreadyDrawn) scheduleRender();
+  }
+
+  function fillAt(point) {
+    const action = {
+      id: null,
+      client_id: window.crypto.randomUUID(),
+      owner_id: ownerId,
+      action_type: "fill",
+      color: colorInput.value,
+      line_width: Number(widthInput.value),
+      points: [point]
+    };
+    redoStack.length = 0;
+    upsertAction(action);
+    void renderCanvas();
+    void saveAction(action);
+  }
+
+  function beginStroke(point) {
     currentStroke = {
       id: null,
       client_id: window.crypto.randomUUID(),
@@ -483,9 +524,25 @@
       line_width: Number(widthInput.value),
       points: [point]
     };
-    canvas.setPointerCapture(event.pointerId);
     drawSegment(null, point, currentStroke);
     emptyHint.hidden = true;
+  }
+
+  function handlePointerDown(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    if (keyboardDrawing) {
+      finishStroke(null);
+      keyboardDrawing = false;
+    }
+    event.preventDefault();
+    const point = getPoint(event);
+    sendCursor(point, true, colorInput.value);
+    if (tool === "bucket") {
+      fillAt(point);
+      return;
+    }
+    beginStroke(point);
+    canvas.setPointerCapture(event.pointerId);
   }
 
   function handlePointerMove(event) {
@@ -494,14 +551,7 @@
     const cursorPoint = getPoint(lastSample);
     sendCursor(cursorPoint, true, tool === "eraser" ? BOARD_COLOR : colorInput.value);
     if (!currentStroke) return;
-    for (const sample of samples) {
-      const point = getPoint(sample);
-      const last = currentStroke.points[currentStroke.points.length - 1];
-      if (Math.hypot(point[0] - last[0], point[1] - last[1]) < 0.00015) continue;
-      if (currentStroke.points.length < MAX_POINTS) currentStroke.points.push(point);
-      else currentStroke.points[currentStroke.points.length - 1] = point;
-      drawSegment(last, point, currentStroke);
-    }
+    for (const sample of samples) appendStrokePoint(currentStroke, getPoint(sample));
   }
 
   function finishStroke(event) {
@@ -511,8 +561,69 @@
     currentStroke = null;
     redoStack.length = 0;
     upsertAction(finished);
-    void renderCanvas();
     void saveAction(finished);
+  }
+
+  function updateKeyboardCursor() {
+    keyboardCursor.style.left = (keyboardPoint[0] * 100) + "%";
+    keyboardCursor.style.top = (keyboardPoint[1] * 100) + "%";
+  }
+
+  function handleCanvasKeydown(event) {
+    const movement = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key];
+    if (movement) {
+      event.preventDefault();
+      const step = event.shiftKey ? 0.01 : 0.04;
+      const next = [
+        Math.max(0, Math.min(1, keyboardPoint[0] + movement[0] * step)),
+        Math.max(0, Math.min(1, keyboardPoint[1] + movement[1] * step))
+      ];
+      if (next[0] === keyboardPoint[0] && next[1] === keyboardPoint[1]) return;
+      keyboardPoint = next;
+      updateKeyboardCursor();
+      if (keyboardDrawing && currentStroke) appendStrokePoint(currentStroke, keyboardPoint);
+      sendCursor(keyboardPoint, true, tool === "eraser" ? BOARD_COLOR : colorInput.value);
+      window.clearTimeout(keyboardAnnouncementTimer);
+      keyboardAnnouncementTimer = window.setTimeout(() => {
+        keyboardPosition.textContent = "Ponto " + Math.round(keyboardPoint[0] * 100) + "% na horizontal e " + Math.round(keyboardPoint[1] * 100) + "% na vertical.";
+      }, 350);
+      return;
+    }
+    if (event.key === " " || event.code === "Space") {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (tool === "bucket") {
+        fillAt(keyboardPoint);
+      } else if (keyboardDrawing) {
+        finishStroke(null);
+        keyboardDrawing = false;
+      } else {
+        beginStroke(keyboardPoint);
+        keyboardDrawing = true;
+      }
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (tool === "bucket") {
+        fillAt(keyboardPoint);
+      } else if (keyboardDrawing) {
+        finishStroke(null);
+        keyboardDrawing = false;
+      } else {
+        beginStroke(keyboardPoint);
+        finishStroke(null);
+      }
+      return;
+    }
+    if (event.key === "Escape" && keyboardDrawing) {
+      event.preventDefault();
+      currentStroke = null;
+      keyboardDrawing = false;
+      void renderCanvas();
+      showFeedback("Traço cancelado.");
+    }
   }
 
   function setTool(nextTool) {
@@ -535,6 +646,19 @@
     if (currentStroke) return;
     const point = pendingCursor ? [pendingCursor.x, pendingCursor.y] : [0, 0];
     sendCursor(point, false, colorInput.value);
+  });
+  canvas.addEventListener("keydown", handleCanvasKeydown);
+  canvas.addEventListener("focus", () => {
+    keyboardCursor.hidden = false;
+    updateKeyboardCursor();
+  });
+  canvas.addEventListener("blur", () => {
+    keyboardCursor.hidden = true;
+    if (keyboardDrawing) {
+      finishStroke(null);
+      keyboardDrawing = false;
+    }
+    sendCursor(keyboardPoint, false, colorInput.value);
   });
   penTool.addEventListener("click", () => setTool("pen"));
   eraserTool.addEventListener("click", () => setTool("eraser"));
