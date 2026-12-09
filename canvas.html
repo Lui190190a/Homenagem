@@ -30,32 +30,48 @@
 
     <section class="canvas-workspace" aria-labelledby="canvasTitle">
       <div class="canvas-toolbar" role="toolbar" aria-label="Ferramentas de desenho">
-        <div class="canvas-tool-group">
+        <div class="canvas-tool-group" role="group" aria-label="Ferramentas">
           <button class="tool-button is-active" id="penTool" type="button" aria-pressed="true">
             <span aria-hidden="true">✎</span> Caneta
           </button>
           <button class="tool-button" id="eraserTool" type="button" aria-pressed="false">
             <span aria-hidden="true">⌫</span> Borracha
           </button>
+          <button class="tool-button" id="bucketTool" type="button" aria-pressed="false">
+            <span aria-hidden="true">▰</span> Balde
+          </button>
+        </div>
+        <div class="canvas-tool-group canvas-history-controls" role="group" aria-label="Histórico">
+          <button class="tool-button" id="undoButton" type="button" aria-label="Desfazer minha última ação" title="Desfazer minha última ação" disabled>
+            <span aria-hidden="true">↶</span> Desfazer
+          </button>
+          <button class="tool-button" id="redoButton" type="button" aria-label="Refazer minha ação" title="Refazer minha ação" disabled>
+            <span aria-hidden="true">↷</span> Refazer
+          </button>
         </div>
         <label class="canvas-control" for="strokeColor">
           <span>Cor</span>
-          <input id="strokeColor" type="color" value="#26382d" aria-label="Cor do traço">
+          <input id="strokeColor" type="color" value="#26382d" aria-label="Cor do traço e do balde">
         </label>
         <label class="canvas-control canvas-width-control" for="strokeWidth">
           <span>Espessura <output id="widthValue" for="strokeWidth">5 px</output></span>
           <input id="strokeWidth" type="range" min="1" max="32" value="5" aria-label="Espessura do traço">
         </label>
+        <label class="canvas-name-control" for="displayName">
+          <span>Nome no cursor</span>
+          <input id="displayName" type="text" maxlength="24" autocomplete="nickname" placeholder="Opcional" aria-label="Nome exibido no cursor">
+        </label>
       </div>
 
       <div class="canvas-board">
         <canvas id="sharedCanvas" aria-label="Quadro de desenho compartilhado" tabindex="0"></canvas>
+        <div class="canvas-cursors" id="cursorLayer" aria-hidden="true"></div>
         <p class="canvas-empty" id="emptyHint">O quadro está em branco. Comece um desenho!</p>
       </div>
 
       <div class="canvas-footer">
         <p id="canvasFeedback" role="status" aria-live="polite"></p>
-        <p>Os traços são salvos e sincronizados em tempo real.</p>
+        <p>Traços sincronizados em tempo real. Nome opcional, sem cadastro; aparece apenas enquanto você está no quadro.</p>
       </div>
     </section>
   </main>
