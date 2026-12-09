@@ -252,19 +252,18 @@
       const pixelIndex = queue[index];
       const x = pixelIndex % width;
       const y = Math.floor(pixelIndex / width);
-      const neighbors = [];
-      if (x > 0) neighbors.push(pixelIndex - 1);
-      if (x + 1 < width) neighbors.push(pixelIndex + 1);
-      if (y > 0) neighbors.push(pixelIndex - width);
-      if (y + 1 < height) neighbors.push(pixelIndex + width);
-      for (const neighbor of neighbors) {
-        if (visited[neighbor] === 1) continue;
+      function paintEdge(neighbor) {
+        if (visited[neighbor] === 1) return;
         const offset = neighbor * 4;
         if (isNearTarget(offset, FILL_EDGE_TOLERANCE)) {
           visited[neighbor] = 1;
           paint(neighbor);
         }
       }
+      if (x > 0) paintEdge(pixelIndex - 1);
+      if (x + 1 < width) paintEdge(pixelIndex + 1);
+      if (y > 0) paintEdge(pixelIndex - width);
+      if (y + 1 < height) paintEdge(pixelIndex + width);
       if (index % 32000 === 0) {
         await new Promise((resolve) => window.setTimeout(resolve, 0));
         if (version !== renderVersion) return false;
