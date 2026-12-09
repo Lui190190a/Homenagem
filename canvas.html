@@ -63,11 +63,15 @@
         </label>
       </div>
 
+      <p class="canvas-instructions" id="canvasInstructions">Use mouse ou toque para desenhar. Sem mouse: foque no quadro, use as setas para mover o ponto; Espaço começa/finaliza um traço, Enter desenha um ponto (ou preenche com o balde) e Esc cancela.</p>
       <div class="canvas-board">
-        <canvas id="sharedCanvas" aria-label="Quadro de desenho compartilhado" tabindex="0"></canvas>
-        <div class="canvas-cursors" id="cursorLayer" aria-hidden="true"></div>
+        <canvas id="sharedCanvas" aria-label="Quadro de desenho compartilhado" aria-describedby="canvasInstructions" tabindex="0">Seu navegador não oferece suporte a desenho em canvas.</canvas>
+        <div class="canvas-cursors" id="cursorLayer" aria-hidden="true">
+          <span id="keyboardCursor" class="keyboard-cursor" hidden></span>
+        </div>
         <p class="canvas-empty" id="emptyHint">O quadro está em branco. Comece um desenho!</p>
       </div>
+      <p id="keyboardPosition" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
 
       <div class="canvas-footer">
         <p id="canvasFeedback" role="status" aria-live="polite"></p>
