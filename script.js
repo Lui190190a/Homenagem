@@ -14,7 +14,7 @@ let navigationSequence = 0;
 
 function renderPeople() {
   if (!PEOPLE.length) {
-    peopleGrid.textContent = "Ainda não há cartas publicadas.";
+    peopleGrid.textContent = "Ainda não há cartas.";
     return;
   }
 
@@ -154,7 +154,7 @@ memoryForm.addEventListener("submit", async (event) => {
   const submitButton = memoryForm.querySelector("button[type='submit']");
 
   if (!answer) {
-    answerFeedback.textContent = "Escreva uma resposta antes de continuar.";
+    answerFeedback.textContent = "Digite sua resposta.";
     memoryForm.classList.remove("is-shaking", "is-unlocked");
     void memoryForm.offsetWidth;
     memoryForm.classList.add("is-shaking");
@@ -164,7 +164,7 @@ memoryForm.addEventListener("submit", async (event) => {
 
   memoryAnswer.disabled = true;
   submitButton.disabled = true;
-  answerFeedback.textContent = "Conferindo sua lembrança…";
+  answerFeedback.textContent = "Verificando…";
   answerFeedback.className = "answer-feedback";
 
   try {
@@ -177,7 +177,7 @@ memoryForm.addEventListener("submit", async (event) => {
     if (activePerson !== person) return;
 
     if (response.status === 401 || response.status === 429) {
-      answerFeedback.textContent = payload.error || "Quase… tente lembrar de mais um detalhe.";
+      answerFeedback.textContent = payload.error || "Resposta incorreta. Tente de novo.";
       memoryForm.classList.remove("is-shaking", "is-unlocked");
       void memoryForm.offsetWidth;
       memoryForm.classList.add("is-shaking");
@@ -190,7 +190,7 @@ memoryForm.addEventListener("submit", async (event) => {
       throw new Error(`Unlock API returned ${response.status}`);
     }
 
-    answerFeedback.textContent = "Memória reconhecida. Abrindo sua carta…";
+    answerFeedback.textContent = "Resposta certa. Abrindo a carta…";
     answerFeedback.classList.add("success");
     memoryForm.classList.add("is-unlocked");
     window.setTimeout(() => {
@@ -201,7 +201,7 @@ memoryForm.addEventListener("submit", async (event) => {
   } catch (error) {
     console.error("Could not verify the memory answer:", error);
     if (activePerson !== person) return;
-    answerFeedback.textContent = "Não foi possível verificar agora. Tente novamente em instantes.";
+    answerFeedback.textContent = "Não foi possível verificar. Tente novamente.";
     memoryForm.classList.remove("is-unlocked");
     memoryAnswer.disabled = false;
     submitButton.disabled = false;
@@ -235,7 +235,7 @@ if (window.matchMedia("(pointer: fine)").matches && !window.matchMedia("(prefers
 
 loadPeople().catch((error) => {
   console.error("Could not load the cards:", error);
-  peopleGrid.textContent = "Não foi possível carregar as cartas. Tente novamente mais tarde.";
+  peopleGrid.textContent = "Não foi possível carregar as cartas. Tente novamente.";
 });
 
 // Inclinação delicada dos cartões em dispositivos com mouse; sem efeitos extras no toque.
