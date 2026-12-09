@@ -112,6 +112,10 @@
     undoHistory = undoHistory.filter((savedId) => savedId !== clientId);
     undoHistory.push(clientId);
     undoHistory = undoHistory.slice(-UNDO_HISTORY_LIMIT);
+    const retainedIds = new Set(undoHistory);
+    for (const savedId of undoSnapshots.keys()) {
+      if (!retainedIds.has(savedId)) undoSnapshots.delete(savedId);
+    }
     saveUndoHistory();
     updateHistoryButtons();
   }
@@ -456,6 +460,7 @@
   }
 
   function resizeCanvas() {
+    undoSnapshots.clear();
     const bounds = canvas.getBoundingClientRect();
     boardWidth = Math.max(1, bounds.width);
     boardHeight = Math.max(1, bounds.height);
