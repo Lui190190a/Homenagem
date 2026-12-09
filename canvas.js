@@ -35,6 +35,8 @@
   const redoButton = document.querySelector("#redoButton");
   const actions = [];
   const redoStack = [];
+  const undoSnapshots = new Map();
+  let pendingUndoClientId = null;
   let undoHistory = [];
   let undoHistoryNeedsBootstrap = false;
   const remoteCursors = new Map();
@@ -115,6 +117,7 @@
   }
 
   function forgetUndoAction(clientId) {
+    undoSnapshots.delete(clientId);
     const nextHistory = undoHistory.filter((savedId) => savedId !== clientId);
     if (nextHistory.length === undoHistory.length) return;
     undoHistory = nextHistory;
@@ -239,6 +242,26 @@
     if (first.id === null) return second.id === null ? 0 : 1;
     if (second.id === null) return -1;
     return Number(first.id) - Number(second.id);
+  }
+
+  function latestPersistedActionId() {
+    return actions.reduce((latest, action) => action.id === null ? latest : Math.max(latest, Number(action.id)), 0);
+  }
+
+  function captureUndoSnapshot(clientId, baseActionId = latestPersistedActionId()) {
+    if (!clientId) return null;
+    try {
+      const snapshot = { imageData: context.getImageData(0, 0, canvas.width, canvas.height), baseActionId };
+      undoSnapshots.delete(clientId);
+      undoSnapshots.set(clientId, snapshot);
+      while (undoSnapshots.size > UNDO_HISTORY_LIMIT + 1) {
+        undoSnapshots.delete(undoSnapshots.keys().next().value);
+      }
+      return snapshot;
+    } catch (error) {
+      console.error("Could not capture the canvas undo state:", error);
+      return null;
+    }
   }
 
   function drawStroke(action) {
@@ -371,6 +394,9 @@
     try {
       for (const action of orderedActions) {
         if (version !== renderVersion) return;
+        if (action.owner_id === ownerId && undoHistory.includes(action.client_id)) {
+          captureUndoSnapshot(action.client_id, action.id === null ? latestPersistedActionId() : Number(action.id) - 1);
+        }
         if (action.action_type === "fill") {
           context.setTransform(1, 0, 0, 1, 0, 0);
           showFeedback("Preenchendo área…");
@@ -388,6 +414,42 @@
     } catch (error) {
       console.error("Could not render the shared canvas:", error);
       showFeedback("Não foi possível renderizar o quadro neste dispositivo.");
+    } finally {
+      if (version === renderVersion) renderInProgress = false;
+    }
+  }
+
+  async function renderFromUndoSnapshot(snapshot) {
+    if (!snapshot || !snapshot.imageData) {
+      await renderCanvas();
+      return;
+    }
+    const version = ++renderVersion;
+    renderInProgress = true;
+    try {
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.putImageData(snapshot.imageData, 0, 0);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      const laterActions = actions.slice().sort(compareActions).filter((action) =>
+        action.id === null || Number(action.id) > snapshot.baseActionId);
+      for (const action of laterActions) {
+        if (version !== renderVersion) return;
+        if (action.action_type === "fill") {
+          context.setTransform(1, 0, 0, 1, 0, 0);
+          const completed = await fillArea(action, version);
+          if (!completed) return;
+          context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        } else {
+          drawStroke(action);
+        }
+      }
+      if (currentStroke) drawStroke(currentStroke);
+      emptyHint.hidden = actions.length > 0 || Boolean(currentStroke);
+      updateHistoryButtons();
+      if (!currentStroke) showFeedback("");
+    } catch (error) {
+      console.error("Could not restore the canvas undo state:", error);
+      await renderCanvas();
     } finally {
       if (version === renderVersion) renderInProgress = false;
     }
@@ -565,6 +627,8 @@
     if (historyBusy) return;
     const action = getUndoAction();
     if (!action) return;
+    const undoSnapshot = undoSnapshots.get(action.client_id) || null;
+    pendingUndoClientId = action.client_id;
     historyBusy = true;
     updateHistoryButtons();
     try {
@@ -577,12 +641,14 @@
       removeAction({ client_id: deleted.client_id });
       redoStack.push(deleted);
       if (redoStack.length > UNDO_HISTORY_LIMIT) redoStack.shift();
-      await renderCanvas();
+      if (undoSnapshot) await renderFromUndoSnapshot(undoSnapshot);
+      else await renderCanvas();
       showFeedback("Ação desfeita.");
     } catch (error) {
       console.error("Could not undo canvas action:", error);
       showFeedback(error instanceof Error ? error.message : "Não foi possível desfazer a ação.");
     } finally {
+      pendingUndoClientId = null;
       historyBusy = false;
       updateHistoryButtons();
     }
@@ -602,6 +668,7 @@
       line_width: original.line_width,
       points: original.points
     };
+    captureUndoSnapshot(action.client_id);
     upsertAction(action);
     await renderCanvas();
     const saved = await saveAction(action);
@@ -622,7 +689,8 @@
   function handleBroadcast(message, type) {
     const payload = message && message.payload ? message.payload : message;
     if (type === "DELETE") {
-      if (removeAction(payload.old)) scheduleRender();
+      const isLocalUndo = historyBusy && payload.old && payload.old.client_id === pendingUndoClientId;
+      if (removeAction(payload.old) && !isLocalUndo) scheduleRender();
       return;
     }
     const incoming = normalizeAction(payload.new);
@@ -659,15 +727,18 @@
       points: [point]
     };
     redoStack.length = 0;
+    captureUndoSnapshot(action.client_id);
     upsertAction(action);
     void renderCanvas();
     void saveAction(action);
   }
 
   function beginStroke(point) {
+    const clientId = window.crypto.randomUUID();
+    captureUndoSnapshot(clientId);
     currentStroke = {
       id: null,
-      client_id: window.crypto.randomUUID(),
+      client_id: clientId,
       owner_id: ownerId,
       action_type: "stroke",
       color: tool === "eraser" ? BOARD_COLOR : colorInput.value,
