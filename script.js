@@ -33,6 +33,7 @@ function renderPeople() {
         <span class="card-open" aria-hidden="true">↗</span>
       </span>
       <span class="card-glint" aria-hidden="true"></span>
+      ${person.id === "cosmos" ? `<span class="madu-card-art" aria-hidden="true"><span class="madu-art-pencil">✎</span><span class="madu-art-cloud">nuvem<span>´</span></span><span class="madu-art-spark">✦</span></span>` : ""}
       <span class="card-orbit-mark" aria-hidden="true">${escapeHtml(person.symbol)}</span>
     </button>
   `).join("");
@@ -82,6 +83,7 @@ async function showView(view) {
 function openGate(person) {
   activePerson = person;
   gateView.dataset.theme = person.theme;
+  gateView.dataset.personId = person.id;
   document.querySelector("#gateIndex").textContent = `CARTA 0${PEOPLE.indexOf(person) + 1} / 0${PEOPLE.length}`;
   document.querySelector("#gateSymbol").textContent = person.symbol;
   document.querySelector("#gateEyebrow").textContent = person.themeLabel;
@@ -100,6 +102,7 @@ function openGate(person) {
 function openLetter(person, letter) {
   activePerson = person;
   letterView.dataset.theme = person.theme;
+  letterView.dataset.personId = person.id;
   document.querySelector("#letterIndex").textContent = `UMA CARTA SÓ SUA · ${person.name.toUpperCase()}`;
   document.querySelector("#letterTag").innerHTML = `<span>✳</span> ${escapeHtml(person.themeLabel).toUpperCase()}`;
   document.querySelector("#letterDate").textContent = letter.date;
