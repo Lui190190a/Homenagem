@@ -19,7 +19,6 @@
     </a>
 
     <header class="canvas-heading">
-      
       <h1 id="canvasTitle">Mural da turma</h1>
       <p>Desenhe aqui. O quadro é compartilhado com a turma.</p>
       <p class="canvas-status" id="connectionStatus" data-state="connecting" role="status" aria-live="polite">
@@ -53,6 +52,11 @@
           <span>Cor</span>
           <input id="strokeColor" type="color" value="#26382d" aria-label="Cor do traço e do balde">
         </label>
+        <div class="brush-status" aria-live="polite" aria-atomic="true">
+          <span>Selecionado</span>
+          <strong id="brushStatus">Caneta · 5 px</strong>
+          <i id="brushSwatch" aria-hidden="true"></i>
+        </div>
         <label class="canvas-control canvas-width-control" for="strokeWidth">
           <span>Espessura <output id="widthValue" for="strokeWidth">5 px</output></span>
           <input id="strokeWidth" type="range" min="1" max="32" value="5" aria-label="Espessura do traço">
@@ -68,6 +72,10 @@
         <canvas id="sharedCanvas" aria-label="Quadro de desenho compartilhado" aria-describedby="canvasInstructions" tabindex="0"></canvas>
         <div class="canvas-cursors" id="cursorLayer" aria-hidden="true">
           <span id="keyboardCursor" class="keyboard-cursor" hidden></span>
+          <span id="pointerCursor" class="drawing-cursor" data-tool="pen" hidden aria-hidden="true">
+            <span class="drawing-cursor-mark"></span>
+            <span class="drawing-cursor-label">Caneta · 5 px</span>
+          </span>
         </div>
         <p class="canvas-empty" id="emptyHint">O quadro está vazio. Faça o primeiro desenho.</p>
       </div>
