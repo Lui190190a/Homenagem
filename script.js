@@ -82,7 +82,12 @@ async function showView(view) {
 }
 
 
-function ensureLuisSceneArt(view) {\n  if (view.dataset.personId !== "arcade" || view.querySelector(".luis-scene-art")) return;\n  view.insertAdjacentHTML("beforeend", `<div class="luis-scene-art" aria-hidden="true"><svg viewBox="0 0 420 310" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M37 46h126v91H37z" fill="#B7E9D9" fill-opacity=".08" stroke="#B7E9D9" stroke-opacity=".76" stroke-width="3"/><path d="M52 60h96v63H52z" stroke="#B7E9D9" stroke-opacity=".65" stroke-width="2"/><path d="M59 111V72l17 20 14-13 18 22 13-14 20 24" stroke="#F3B18C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M71 127h57m-43 0 8 13h29l8-13" stroke="#B7E9D9" stroke-width="3" stroke-linejoin="round"/><path d="M210 142h140l20-35-17-39h-105l-30 43-8 31Z" fill="#A8D8D0" fill-opacity=".12" stroke="#E6F7E9" stroke-width="4" stroke-linejoin="round"/><path d="M235 106h102l-12-25h-72l-18 25Z" fill="#A8D8D0" fill-opacity=".2" stroke="#E6F7E9" stroke-width="3"/><circle cx="250" cy="143" r="15" fill="#27343A" stroke="#F3B18C" stroke-width="5"/><circle cx="338" cy="143" r="15" fill="#27343A" stroke="#F3B18C" stroke-width="5"/><path d="m96 226 19-34h19l27 40h-59l-9 10h-20m46-50 10-17m-2 17h20m45 41h73l12-29-11-22h-47l-19 20-8 31Z" stroke="#F3B18C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="127" cy="232" r="11" stroke="#F3B18C" stroke-width="4"/><circle cx="155" cy="232" r="11" stroke="#F3B18C" stroke-width="4"/><path d="M54 177v-19m-9 9h18m306-67V81m-8 8h16m-119 150v-16m-8 8h16" stroke="#FFDB9B" stroke-width="3" stroke-linecap="round"/></svg></div>`);\n}\n\nfunction ensureMaduSceneArt(view) {
+function ensureLuisSceneArt(view) {
+  if (view.dataset.personId !== "arcade" || view.querySelector(".luis-scene-art")) return;
+  view.insertAdjacentHTML("beforeend", `<div class="luis-scene-art" aria-hidden="true"><svg viewBox="0 0 420 310" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M37 46h126v91H37z" fill="#B7E9D9" fill-opacity=".08" stroke="#B7E9D9" stroke-opacity=".76" stroke-width="3"/><path d="M52 60h96v63H52z" stroke="#B7E9D9" stroke-opacity=".65" stroke-width="2"/><path d="M59 111V72l17 20 14-13 18 22 13-14 20 24" stroke="#F3B18C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M71 127h57m-43 0 8 13h29l8-13" stroke="#B7E9D9" stroke-width="3" stroke-linejoin="round"/><path d="M210 142h140l20-35-17-39h-105l-30 43-8 31Z" fill="#A8D8D0" fill-opacity=".12" stroke="#E6F7E9" stroke-width="4" stroke-linejoin="round"/><path d="M235 106h102l-12-25h-72l-18 25Z" fill="#A8D8D0" fill-opacity=".2" stroke="#E6F7E9" stroke-width="3"/><circle cx="250" cy="143" r="15" fill="#27343A" stroke="#F3B18C" stroke-width="5"/><circle cx="338" cy="143" r="15" fill="#27343A" stroke="#F3B18C" stroke-width="5"/><path d="m96 226 19-34h19l27 40h-59l-9 10h-20m46-50 10-17m-2 17h20m45 41h73l12-29-11-22h-47l-19 20-8 31Z" stroke="#F3B18C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="127" cy="232" r="11" stroke="#F3B18C" stroke-width="4"/><circle cx="155" cy="232" r="11" stroke="#F3B18C" stroke-width="4"/><path d="M54 177v-19m-9 9h18m306-67V81m-8 8h16m-119 150v-16m-8 8h16" stroke="#FFDB9B" stroke-width="3" stroke-linecap="round"/></svg></div>`);
+}
+
+function ensureMaduSceneArt(view) {
   if (view.dataset.personId !== "cosmos" || view.querySelector(".madu-scene-art")) return;
   view.insertAdjacentHTML("beforeend", `<div class="madu-scene-art" aria-hidden="true">
     <svg viewBox="0 0 360 300" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -105,6 +110,7 @@ function openGate(person) {
   gateView.dataset.theme = person.theme;
   gateView.dataset.personId = person.id;
   ensureMaduSceneArt(gateView);
+  ensureLuisSceneArt(gateView);
   document.querySelector("#gateIndex").textContent = `CARTA 0${PEOPLE.indexOf(person) + 1} / 0${PEOPLE.length}`;
   document.querySelector("#gateSymbol").textContent = person.symbol;
   document.querySelector("#gateEyebrow").textContent = person.themeLabel;
@@ -125,6 +131,7 @@ function openLetter(person, letter) {
   letterView.dataset.theme = person.theme;
   letterView.dataset.personId = person.id;
   ensureMaduSceneArt(letterView);
+  ensureLuisSceneArt(letterView);
   document.querySelector("#letterIndex").textContent = `UMA CARTA SÓ SUA · ${person.name.toUpperCase()}`;
   document.querySelector("#letterTag").innerHTML = `<span>✳</span> ${escapeHtml(person.themeLabel).toUpperCase()}`;
   document.querySelector("#letterDate").textContent = letter.date;
