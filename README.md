@@ -25,7 +25,13 @@ Campos principais: id, position, name, theme, theme_label, subtitle, card_note, 
 
 ## Mural colaborativo
 
-A página canvas.html oferece um quadro único para a turma, com desenho sincronizado em tempo real pelo Supabase Realtime (WebSocket) e histórico persistido. O banco conserva os 1.000 traços mais recentes. A migração supabase/migrations/20261209000001_shared_canvas.sql cria as tabelas, políticas, funções de limite de escrita e broadcasts; ela já foi aplicada ao projeto Supabase desta homenagem e deve ser executada em projetos novos depois da migração de cartas.
+A página canvas.html oferece um quadro compartilhado com desenho sincronizado em tempo real pelo Supabase Realtime (WebSocket). Não é necessário cadastro: é possível desenhar com caneta, apagar e preencher regiões com o balde. Desfazer e refazer afetam somente as ações feitas naquele dispositivo.
+
+O quadro tem dimensões responsivas e limita a resolução interna para reduzir o uso de memória em celulares e dispositivos modestos. O preenchimento é processado em blocos para manter a interface responsiva. O banco conserva as 1.000 ações mais recentes.
+
+O nome do cursor é opcional, fica salvo apenas no armazenamento local do navegador e é transmitido temporariamente aos outros participantes enquanto a pessoa está no mural. Nomes e posições dos cursores não são persistidos no banco.
+
+A migração supabase/migrations/20261209000001_shared_canvas.sql cria as tabelas, políticas, funções de limite de escrita e broadcasts. A migração supabase/migrations/20261209000002_canvas_tools.sql adiciona o tipo de ação de preenchimento e a propriedade necessária ao histórico pessoal. Ambas já foram aplicadas ao projeto Supabase desta homenagem; em projetos novos, execute-as depois da migração de cartas e na ordem indicada.
 
 O navegador usa apenas a chave publicável do Supabase. A chave SUPABASE_SERVICE_ROLE_KEY permanece no servidor e é necessária para as funções /api/canvas.
 
@@ -33,8 +39,9 @@ O navegador usa apenas a chave publicável do Supabase. A chave SUPABASE_SERVICE
 
 - GET /api/cards: retorna somente os dados públicos das cartas publicadas.
 - POST /api/unlock: verifica a resposta no servidor e devolve a carta quando correta. Limita tentativas a 10 por endereço IP a cada 10 minutos.
-- GET /api/canvas: carrega os traços salvos no mural.
-- POST /api/canvas: valida e salva um traço; limita gravações a 30 por endereço IP por minuto.
+- GET /api/canvas: carrega as ações salvas no mural.
+- POST /api/canvas: valida e salva um traço ou preenchimento; limita gravações a 30 por endereço IP por minuto.
+- DELETE /api/canvas: desfaz uma ação somente quando o identificador do dispositivo corresponde ao dono da ação.
 
 ## Arquivos e acessibilidade
 
@@ -44,5 +51,6 @@ O navegador usa apenas a chave publicável do Supabase. A chave SUPABASE_SERVICE
 - lib/supabase.js: cliente REST do Supabase usado apenas no servidor.
 - supabase/migrations/20261209000000_cards.sql: schema e dados fictícios iniciais.
 - supabase/migrations/20261209000001_shared_canvas.sql: schema e funções do mural compartilhado.
+- supabase/migrations/20261209000002_canvas_tools.sql: suporte aos preenchimentos e histórico individual.
 
 A preferência prefers-reduced-motion reduz as animações. As fontes usam alternativas do sistema quando Google Fonts não está disponível.
