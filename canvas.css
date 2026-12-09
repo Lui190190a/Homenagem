@@ -74,3 +74,24 @@
 @media (prefers-reduced-motion: reduce) {
   .tool-button { transition: none; }
 }
+
+.canvas-nav-link { display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 14px; border: 1px solid rgba(220,201,157,.52); border-radius: 3px; color: #f1ede2; background: rgba(201,181,139,.1); text-decoration: none; font: 11px var(--mono); letter-spacing: .07em; text-transform: uppercase; transition: background .2s, border-color .2s, transform .2s; }
+.canvas-nav-link:hover { border-color: #c9b58b; background: rgba(201,181,139,.2); transform: translateY(-1px); }
+.canvas-nav-link span { font-size: 15px; }
+.brush-status { min-height: 44px; display: inline-flex; align-items: center; gap: 9px; padding: 0 11px; border: 1px solid rgba(230,225,209,.18); border-radius: 3px; color: #c4cbbd; background: rgba(255,255,255,.035); font: 11px var(--mono); white-space: nowrap; }
+.brush-status strong { color: #f1ede2; font-weight: 500; }
+.brush-status i { width: 18px; height: 18px; border: 2px solid #fff; outline: 1px solid #17221d; border-radius: 50%; background: var(--brush-color, #26382d); }
+.brush-status[data-tool="eraser"] i { border-style: dashed; }
+.brush-status[data-tool="bucket"] i { border-radius: 3px; }
+.drawing-cursor { position: absolute; z-index: 6; display: grid; place-items: center; transform: translate(-50%, -50%); pointer-events: none; }
+.drawing-cursor[hidden] { display: none; }
+.drawing-cursor-mark { display: block; width: max(12px, var(--brush-size, 5px)); height: max(12px, var(--brush-size, 5px)); border: 2px solid var(--brush-color, #26382d); border-radius: 50%; outline: 1px solid rgba(255,255,255,.95); box-shadow: 0 0 0 2px rgba(23,34,29,.72); }
+.drawing-cursor[data-tool="eraser"] .drawing-cursor-mark { border-style: dashed; background: rgba(23,34,29,.12); }
+.drawing-cursor[data-tool="bucket"] .drawing-cursor-mark { width: 19px; height: 19px; border-radius: 3px; background: var(--brush-color, #26382d); opacity: .82; }
+.drawing-cursor-label { position: absolute; left: 9px; bottom: calc(100% + 8px); padding: 4px 7px; border: 1px solid #c9b58b; border-radius: 3px; color: #f1ede2; background: #17221d; box-shadow: 0 2px 8px rgba(0,0,0,.3); font: 10px/1.2 var(--mono); white-space: nowrap; }
+@media (max-width: 760px) {
+  .canvas-nav-link { min-height: 42px; padding-inline: 11px; font-size: 10px; }
+  .brush-status { order: 2; flex: 1 1 auto; justify-content: space-between; }
+  .canvas-width-control { order: 3; }
+  .drawing-cursor-label { left: 11px; bottom: calc(100% + 11px); padding: 5px 7px; }
+}
