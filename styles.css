@@ -469,3 +469,28 @@ h1, h2, p { margin-top: 0; }
 .letter-view[data-person-id="pessoa-04"] .letter-decoration-two {color:#e9a77f;}
 @media(max-width:620px) {.isaque-card-art {right:5px;top:53px;width:138px;height:112px;}.person-card[data-person-id="pessoa-04"]::after {right:12px;width:118px;height:108px;}.isaque-scene-art {right:-28px;bottom:18px;width:220px;opacity:.28;}}
 @media(prefers-reduced-motion:reduce) {.isaque-scene-art {transform:none;}}
+
+
+/* Ronaldo: páginas de mangá, controles e pixels de videogame. */
+.person-card[data-person-id="pessoa-05"] {background:radial-gradient(ellipse at 82% 23%,rgba(239,139,107,.2),transparent 24%),radial-gradient(ellipse at 72% 79%,rgba(184,163,215,.2),transparent 29%),linear-gradient(132deg,#201b30,#382942 58%,#3c3d45);}
+.person-card[data-person-id="pessoa-05"]::before {width:220px;height:208px;right:-12px;top:17px;border:1px solid rgba(235,212,200,.48);border-radius:2px;transform:rotate(7deg);box-shadow:0 0 0 12px rgba(242,192,153,.04),0 0 0 29px rgba(186,165,213,.04);}
+.person-card[data-person-id="pessoa-05"]::after {width:136px;height:144px;right:29px;top:43px;border:2px solid rgba(242,225,207,.72);border-radius:2px;background:linear-gradient(145deg,rgba(156,113,152,.22),rgba(62,53,88,.4));box-shadow:inset 0 0 0 7px rgba(246,223,207,.05),0 0 25px rgba(218,164,144,.12);transform:rotate(-7deg);}
+.ronaldo-card-art {position:absolute;z-index:1;right:14px;top:44px;width:180px;height:145px;pointer-events:none;}
+.ronaldo-card-art svg {width:100%;height:100%;filter:drop-shadow(0 4px 8px rgba(8,8,14,.38));}
+.ronaldo-scene-art {position:absolute;z-index:0;right:clamp(14px,6vw,98px);bottom:clamp(22px,7vh,84px);width:clamp(230px,36vw,430px);opacity:.58;pointer-events:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.23));}
+.ronaldo-scene-art svg {display:block;width:100%;height:auto;overflow:visible;}
+.gate-view[data-person-id="pessoa-05"] .scene-backdrop,.letter-view[data-person-id="pessoa-05"] .scene-backdrop {background:radial-gradient(ellipse at 17% 19%,rgba(157,121,184,.17),transparent 31%),radial-gradient(ellipse at 84% 76%,rgba(232,137,106,.13),transparent 29%),linear-gradient(135deg,#171723,#282236 54%,#352b38);}
+.gate-view[data-person-id="pessoa-05"] .scene-backdrop::before,.letter-view[data-person-id="pessoa-05"] .scene-backdrop::before {content:"";position:absolute;inset:0;opacity:.15;background:repeating-linear-gradient(164deg,transparent 0 65px,rgba(215,197,210,.58) 66px,transparent 67px 104px);mask-image:linear-gradient(90deg,transparent,black 35%,black 75%,transparent);}
+.gate-view[data-person-id="pessoa-05"] .gate-symbol {border-radius:5px;color:#c8e27e;border-color:rgba(198,227,128,.56);background:linear-gradient(145deg,rgba(145,112,187,.19),rgba(236,147,111,.12));}
+.gate-view[data-person-id="pessoa-05"] .gate-eyebrow {color:#f0a27f;}
+.gate-view[data-person-id="pessoa-05"] .question-label {color:#e9dfe7;}
+.gate-view[data-person-id="pessoa-05"] .answer-field-wrap input {border-color:rgba(194,172,207,.44);background:rgba(15,15,25,.58);}
+.gate-view[data-person-id="pessoa-05"] .answer-field-wrap input:focus {border-color:#c4df80;box-shadow:0 0 0 4px rgba(196,223,128,.15);}
+.gate-view[data-person-id="pessoa-05"] .unlock-button {border-color:#c4df80;color:#292333;background:linear-gradient(100deg,#c4df80,#f1c57b 53%,#e6a082);}
+.letter-view[data-person-id="pessoa-05"] .notebook-paper {background-color:#f4ede3;background-image:linear-gradient(135deg,rgba(181,158,203,.11),transparent 45%),radial-gradient(ellipse at 94% 7%,rgba(237,164,127,.15),transparent 25%);box-shadow:0 35px 90px rgba(0,0,0,.38),7px 0 0 rgba(220,211,207,.75),10px 0 0 rgba(49,42,54,.2);}
+.letter-view[data-person-id="pessoa-05"] .notebook-paper::before {background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,rgba(151,143,170,.2) 36px,transparent 37px),linear-gradient(90deg,transparent 0 95%,rgba(222,163,132,.09) 95% 100%);}
+.letter-view[data-person-id="pessoa-05"] .paper-bottom-doodle {color:#b8878c;}
+.letter-view[data-person-id="pessoa-05"] .letter-decoration-one {color:#bfdc78;}
+.letter-view[data-person-id="pessoa-05"] .letter-decoration-two {color:#ea9270;}
+@media(max-width:620px) {.ronaldo-card-art {right:3px;top:52px;width:142px;height:116px;}.person-card[data-person-id="pessoa-05"]::after {right:12px;width:118px;height:108px;}.ronaldo-scene-art {right:-28px;bottom:18px;width:220px;opacity:.29;}}
+@media(prefers-reduced-motion:reduce) {.ronaldo-scene-art {transform:none;}}
