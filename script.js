@@ -12,6 +12,11 @@ let activePerson = null;
 let toastTimer = null;
 let navigationSequence = 0;
 
+const CARD_THEME_ICONS = {
+  cosmos: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(-32 12 12)"/><circle cx="19.8" cy="5.6" r="1" fill="currentColor"/></svg>`,
+  arcade: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 8.5h10a4 4 0 0 1 3.8 2.8l1.1 3.8a2 2 0 0 1-3.1 2.2l-3.1-2H8.3l-3.1 2a2 2 0 0 1-3.1-2.2l1.1-3.8A4 4 0 0 1 7 8.5Z"/><path d="M8 10.5v4m-2-2h4"/><circle cx="16" cy="11.5" r=".7" fill="currentColor"/><circle cx="18" cy="14.5" r=".7" fill="currentColor"/></svg>`,
+  atelier: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 3.2a8.8 8.8 0 1 0 0 17.6h1.1a2.1 2.1 0 0 0 1.4-3.7 1.7 1.7 0 0 1 1.1-3h2.1A3.1 3.1 0 0 0 20.8 11 8.9 8.9 0 0 0 12 3.2Z"/><circle cx="7.5" cy="11" r=".8" fill="currentColor"/><circle cx="10" cy="7.5" r=".8" fill="currentColor"/><circle cx="14" cy="7.5" r=".8" fill="currentColor"/><circle cx="17" cy="10" r=".8" fill="currentColor"/></svg>`
+};
 function renderPeople() {
   if (!PEOPLE.length) {
     peopleGrid.textContent = "Ainda não há cartas.";
@@ -20,6 +25,11 @@ function renderPeople() {
 
   peopleGrid.innerHTML = PEOPLE.map((person) => `
     <button class="person-card theme-${person.theme}" type="button" data-person-id="${escapeHtml(person.id)}" aria-label="Abrir a carta de ${escapeHtml(person.name)}">
+      <span class="card-envelope" aria-hidden="true">
+  <span class="envelope-flap"></span>
+  <span class="envelope-icon">${Object.prototype.hasOwnProperty.call(CARD_THEME_ICONS, person.theme) ? CARD_THEME_ICONS[person.theme] : ""}</span>
+  <svg class="envelope-folds" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M1 1 50 51 99 1M1 99 39 61M99 99 61 61"/></svg>
+</span>
       <span class="card-topline">
         <span class="card-flag">${escapeHtml(person.themeLabel)}</span>
       </span>
@@ -310,3 +320,43 @@ if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && !window.m
     });
   });
 }
+
+const cardEnvelopeStyles = document.createElement("style");
+cardEnvelopeStyles.textContent = `
+.person-card { position: relative; isolation: isolate; overflow: hidden; background: transparent !important; border-color: var(--envelope-accent) !important; color: #302936 !important; }
+.person-card.theme-cosmos { --envelope-accent: #9272b7; --envelope-wash: rgba(146, 114, 183, .24); --envelope-ink: rgba(101, 78, 126, .48); }
+.person-card.theme-arcade { --envelope-accent: #4c9a89; --envelope-wash: rgba(76, 154, 137, .22); --envelope-ink: rgba(48, 113, 100, .48); }
+.person-card.theme-atelier { --envelope-accent: #bf805f; --envelope-wash: rgba(191, 128, 95, .22); --envelope-ink: rgba(146, 89, 61, .48); }
+.person-card .card-envelope { position: absolute; inset: 9px; z-index: 0; overflow: hidden; border: 1px solid rgba(92, 75, 82, .2); border-radius: 4px; background: linear-gradient(145deg, #fffefa 0%, #f4eee3 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .72), 0 3px 12px rgba(62, 46, 56, .12); pointer-events: none; }
+.person-card .card-envelope::before { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(0deg, transparent 0 4px, rgba(91, 73, 78, .025) 5px); }
+.person-card .envelope-flap { position: absolute; inset: 0 0 auto; z-index: 2; height: 56%; background: linear-gradient(145deg, var(--envelope-wash), rgba(255, 255, 255, .2)); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: 50% 0; backface-visibility: hidden; transition: transform .62s cubic-bezier(.2, .75, .25, 1); }
+.person-card .envelope-folds { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; fill: none; stroke: var(--envelope-ink); stroke-width: 1; }
+.person-card .envelope-icon { position: absolute; top: 10%; right: 7%; z-index: 4; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--envelope-accent); border-radius: 50%; background: rgba(255, 255, 255, .9); color: var(--envelope-accent); box-shadow: 0 2px 6px rgba(55, 42, 48, .16); transition: opacity .2s ease, transform .2s ease; }
+.person-card .envelope-icon svg { width: 23px; height: 23px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.person-card .card-topline, .person-card .card-main, .person-card .card-bottomline { position: relative; z-index: 5; }
+.person-card .card-main { max-width: 70%; }
+.person-card .card-main h3 { color: #302936 !important; }
+.person-card .card-main p, .person-card .card-flag, .person-card .card-bottomline { color: #625966 !important; }
+.person-card .card-glint { z-index: 6; }
+.person-card.is-opening .envelope-flap { transform: rotateX(180deg); }
+.person-card.is-opening .envelope-icon { opacity: 0; transform: scale(.8); }
+@media (prefers-reduced-motion: reduce) { .person-card .envelope-flap, .person-card .envelope-icon { transition: none !important; } }
+`;
+document.head.append(cardEnvelopeStyles);
+
+let cardOpeningInProgress = false;
+peopleGrid.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const card = event.target.closest(".person-card");
+  if (!card) return;
+  const person = PEOPLE.find((entry) => entry.id === card.dataset.personId);
+  if (!person) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if (cardOpeningInProgress) return;
+  cardOpeningInProgress = true;
+  card.disabled = true;
+  card.classList.add("is-opening");
+  const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650;
+  window.setTimeout(() => openGate(person), delay);
+}, true);
