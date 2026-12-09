@@ -346,3 +346,22 @@ h1, h2, p { margin-top: 0; }
 @media (max-width: 620px) {
   .canvas-nav-link { min-height: 40px; padding-inline: 10px; font-size: 9px; letter-spacing: .03em; }
 }
+
+
+/* Identidade visual da Madu: caderno de desenho, anime e a nuvem do acento. */
+.person-card[data-person-id="cosmos"] { --madu-ink:#fae9dc; background: radial-gradient(ellipse at 82% 24%,rgba(255,190,163,.32),transparent 23%), radial-gradient(ellipse at 78% 77%,rgba(137,202,205,.24),transparent 28%), linear-gradient(128deg,#33293c 0%,#51405d 53%,#38545a 100%); }
+.person-card[data-person-id="cosmos"]::before { width:230px;height:230px;right:-12px;top:12px;border:1px solid rgba(252,218,190,.5);border-radius:48% 52% 61% 39% / 43% 38% 62% 57%;box-shadow:0 0 0 13px rgba(255,212,184,.055),0 0 0 32px rgba(190,174,226,.045);transform:rotate(-17deg); }
+.person-card[data-person-id="cosmos"]::after { width:130px;height:150px;right:36px;top:46px;border:2px solid rgba(255,226,201,.72);border-radius:48% 52% 42% 58%;background:linear-gradient(145deg,rgba(255,207,181,.35),rgba(165,144,204,.48) 50%,rgba(102,178,183,.4));box-shadow:inset 0 0 0 8px rgba(255,255,255,.06),0 0 28px rgba(237,183,193,.18);transform:rotate(10deg); }
+.madu-card-art { position:absolute;z-index:1;right:57px;top:70px;width:90px;height:100px;pointer-events:none; }
+.madu-art-pencil { position:absolute;right:1px;top:14px;color:#ffe7c8;font-size:38px;transform:rotate(27deg);text-shadow:0 2px 8px #34253e; }
+.madu-art-cloud { position:absolute;right:5px;bottom:5px;padding:9px 12px 7px;border:1px solid rgba(255,245,224,.8);border-radius:48%;background:#f6eadb;color:#705976;font:italic 12px var(--hand);box-shadow:0 4px 0 rgba(48,39,60,.25);transform:rotate(-7deg); }
+.madu-art-cloud span { position:absolute;top:-8px;right:13px;color:#f6c29e;font:bold 22px var(--sans);transform:rotate(12deg); }
+.madu-art-spark { position:absolute;left:5px;top:0;color:#f4c79f;font-size:18px; }
+.gate-view[data-person-id="cosmos"] .scene-backdrop, .letter-view[data-person-id="cosmos"] .scene-backdrop { background:radial-gradient(ellipse at 18% 20%,rgba(255,185,158,.17),transparent 30%),radial-gradient(ellipse at 83% 74%,rgba(118,191,196,.17),transparent 32%),radial-gradient(ellipse at 53% 42%,rgba(145,117,183,.2),transparent 49%),linear-gradient(135deg,#242332,#343047 53%,#293d42); }
+.gate-view[data-person-id="cosmos"] .scene-backdrop::after, .letter-view[data-person-id="cosmos"] .scene-backdrop::after { content:"nuvem´";position:absolute;right:clamp(28px,10vw,150px);top:clamp(108px,18vh,190px);padding:20px 25px 17px;border:1px solid rgba(255,235,216,.34);border-radius:48% 52% 46% 54%;color:rgba(255,238,218,.62);font:italic 16px var(--hand);transform:rotate(8deg);box-shadow:0 0 0 12px rgba(255,231,210,.025),0 0 50px rgba(245,189,169,.08); }
+.letter-view[data-person-id="cosmos"] .notebook-paper { background-color:#f7eee0;background-image:radial-gradient(ellipse at 95% 7%,rgba(238,177,163,.15),transparent 24%),radial-gradient(ellipse at 90% 94%,rgba(128,185,188,.13),transparent 27%);box-shadow:0 35px 90px rgba(0,0,0,.37),7px 0 0 rgba(226,210,195,.7),10px 0 0 rgba(80,74,61,.16); }
+.letter-view[data-person-id="cosmos"] .notebook-paper::before { background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,rgba(128,159,177,.17) 36px,transparent 37px),radial-gradient(circle at 92% 8%,rgba(232,163,150,.13),transparent 18%); }
+.letter-view[data-person-id="cosmos"] .paper-bottom-doodle { color:#bd8294; }
+.letter-view[data-person-id="cosmos"] .letter-decoration-one { color:#efb59e; }
+.letter-view[data-person-id="cosmos"] .letter-decoration-two { color:#a8d4cf; }
+@media(max-width:620px) { .person-card[data-person-id="cosmos"]::after {right:20px;width:112px;height:132px;} .madu-card-art {right:33px;transform:scale(.88);} }
