@@ -444,3 +444,28 @@ h1, h2, p { margin-top: 0; }
  .gustavo-scene-art {right:-28px;bottom:18px;width:222px;opacity:.28;}
 }
 @media(prefers-reduced-motion:reduce) {.gustavo-scene-art {transform:none;}}
+
+
+/* Isaque: páginas de mangá, traços de ação e a lembrança do RPG. */
+.person-card[data-person-id="pessoa-04"] { background:radial-gradient(ellipse at 82% 23%,rgba(231,165,126,.22),transparent 24%),radial-gradient(ellipse at 74% 79%,rgba(160,139,190,.2),transparent 30%),linear-gradient(132deg,#201d2c,#342d40 58%,#49363d); }
+.person-card[data-person-id="pessoa-04"]::before { width:220px;height:208px;right:-12px;top:17px;border:1px solid rgba(246,215,193,.47);border-radius:2px;transform:rotate(7deg);box-shadow:0 0 0 12px rgba(242,197,168,.04),0 0 0 29px rgba(186,165,213,.04); }
+.person-card[data-person-id="pessoa-04"]::after { width:136px;height:144px;right:29px;top:43px;border:2px solid rgba(247,224,208,.76);border-radius:2px;background:linear-gradient(145deg,rgba(183,136,128,.26),rgba(83,70,103,.42));box-shadow:inset 0 0 0 7px rgba(246,223,207,.05),0 0 25px rgba(218,164,144,.12);transform:rotate(-7deg); }
+.isaque-card-art { position:absolute;z-index:1;right:17px;top:47px;width:174px;height:140px;pointer-events:none; }
+.isaque-card-art svg { width:100%;height:100%;filter:drop-shadow(0 4px 8px rgba(8,8,14,.38)); }
+.isaque-scene-art {position:absolute;z-index:0;right:clamp(14px,6vw,98px);bottom:clamp(22px,7vh,84px);width:clamp(220px,35vw,410px);opacity:.56;pointer-events:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.23));}
+.isaque-scene-art svg {display:block;width:100%;height:auto;overflow:visible;}
+.gate-view[data-person-id="pessoa-04"] .scene-backdrop,.letter-view[data-person-id="pessoa-04"] .scene-backdrop {background:radial-gradient(ellipse at 17% 19%,rgba(185,145,203,.16),transparent 31%),radial-gradient(ellipse at 84% 76%,rgba(236,159,119,.14),transparent 29%),linear-gradient(135deg,#171824,#282536 54%,#382c34);}
+.gate-view[data-person-id="pessoa-04"] .scene-backdrop::before,.letter-view[data-person-id="pessoa-04"] .scene-backdrop::before {content:"";position:absolute;inset:0;opacity:.15;background:repeating-linear-gradient(164deg,transparent 0 65px,rgba(239,202,181,.6) 66px,transparent 67px 104px);mask-image:linear-gradient(90deg,transparent,black 35%,black 75%,transparent);}
+.gate-view[data-person-id="pessoa-04"] .gate-symbol {border-radius:4px 14px 4px 14px;color:#f1c8ac;border-color:rgba(243,206,184,.55);background:linear-gradient(145deg,rgba(183,145,201,.17),rgba(236,159,119,.12));}
+.gate-view[data-person-id="pessoa-04"] .gate-eyebrow {color:#efb18e;}
+.gate-view[data-person-id="pessoa-04"] .question-label {color:#e8dce1;}
+.gate-view[data-person-id="pessoa-04"] .answer-field-wrap input {border-color:rgba(224,190,205,.43);background:rgba(16,16,27,.58);}
+.gate-view[data-person-id="pessoa-04"] .answer-field-wrap input:focus {border-color:#efb18e;box-shadow:0 0 0 4px rgba(239,177,142,.15);}
+.gate-view[data-person-id="pessoa-04"] .unlock-button {border-color:#efb18e;color:#292333;background:linear-gradient(100deg,#efb18e,#d7bedc 55%,#e7d9cf);}
+.letter-view[data-person-id="pessoa-04"] .notebook-paper {background-color:#f4ede3;background-image:linear-gradient(135deg,rgba(181,158,203,.11),transparent 45%),radial-gradient(ellipse at 94% 7%,rgba(237,164,127,.15),transparent 25%);box-shadow:0 35px 90px rgba(0,0,0,.38),7px 0 0 rgba(220,211,207,.75),10px 0 0 rgba(49,42,54,.2);}
+.letter-view[data-person-id="pessoa-04"] .notebook-paper::before {background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,rgba(151,143,170,.2) 36px,transparent 37px),linear-gradient(90deg,transparent 0 95%,rgba(222,163,132,.09) 95% 100%);}
+.letter-view[data-person-id="pessoa-04"] .paper-bottom-doodle {color:#b8878c;}
+.letter-view[data-person-id="pessoa-04"] .letter-decoration-one {color:#d5b7db;}
+.letter-view[data-person-id="pessoa-04"] .letter-decoration-two {color:#e9a77f;}
+@media(max-width:620px) {.isaque-card-art {right:5px;top:53px;width:138px;height:112px;}.person-card[data-person-id="pessoa-04"]::after {right:12px;width:118px;height:108px;}.isaque-scene-art {right:-28px;bottom:18px;width:220px;opacity:.28;}}
+@media(prefers-reduced-motion:reduce) {.isaque-scene-art {transform:none;}}
