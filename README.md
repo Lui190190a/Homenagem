@@ -27,7 +27,7 @@ Campos principais: id, position, name, theme, theme_label, subtitle, card_note, 
 
 A página canvas.html oferece um quadro compartilhado com desenho sincronizado em tempo real pelo Supabase Realtime (WebSocket). Não é necessário cadastro: é possível desenhar com caneta, apagar e preencher regiões com o balde. Desfazer e refazer afetam somente as ações feitas naquele dispositivo.
 
-O quadro tem dimensões responsivas e limita a resolução interna para reduzir o uso de memória em celulares e dispositivos modestos. O preenchimento é processado em blocos para manter a interface responsiva. O banco conserva as 1.000 ações mais recentes.
+O quadro mantém a mesma proporção 16:10 em todos os dispositivos para evitar que os desenhos sejam espremidos ou esticados. A resolução interna se adapta à tela e é limitada para reduzir o uso de memória em celulares e dispositivos modestos. O preenchimento é processado em blocos para manter a interface responsiva. O banco conserva as 1.000 ações mais recentes.
 
 O nome do cursor é opcional, fica salvo apenas no armazenamento local do navegador e é transmitido temporariamente aos outros participantes enquanto a pessoa está no mural. Nomes e posições dos cursores não são persistidos no banco.
 
