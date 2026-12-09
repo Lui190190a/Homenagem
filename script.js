@@ -33,7 +33,7 @@ function renderPeople() {
         <span class="card-open" aria-hidden="true">↗</span>
       </span>
       <span class="card-glint" aria-hidden="true"></span>
-      ${person.id === "cosmos" ? `<span class="madu-card-art" aria-hidden="true"><span class="madu-art-pencil">✎</span><span class="madu-art-cloud">nuvem<span>´</span></span><span class="madu-art-spark">✦</span></span>` : ""}
+      ${person.id === "cosmos" ? `<span class="madu-card-art" aria-hidden="true"><span class="madu-art-pencil">✎</span><span class="madu-art-cloud"><i aria-label="acento agudo">´</i></span><span class="madu-art-spark">✦</span></span>` : ""}
       <span class="card-orbit-mark" aria-hidden="true">${escapeHtml(person.symbol)}</span>
     </button>
   `).join("");
@@ -80,14 +80,34 @@ async function showView(view) {
   return true;
 }
 
+
+function ensureMaduSceneArt(view) {
+  if (view.dataset.personId !== "cosmos" || view.querySelector(".madu-scene-art")) return;
+  view.insertAdjacentHTML("beforeend", `<div class="madu-scene-art" aria-hidden="true">
+    <svg viewBox="0 0 360 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M66 82 153 44l91 38-90 43-88-43Z" fill="#EBC8B8" fill-opacity=".22" stroke="#FFE7D5" stroke-opacity=".8" stroke-width="3"/>
+      <path d="M66 82v111l88 46V125M244 82v111l-90 46" fill="#A8CFCA" fill-opacity=".12" stroke="#FFE7D5" stroke-opacity=".75" stroke-width="3"/>
+      <path d="m82 97 59 30v80l-59-31V97Zm143 0-62 30v80l62-31V97Z" fill="#F2D9BD" fill-opacity=".16"/>
+      <path d="m96 167 23-23 17 15 18-23 21 17 18-27 28 24" stroke="#F7BDA8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="m98 179 48 25m52-24-32 17" stroke="#B8DAD5" stroke-width="3" stroke-linecap="round"/>
+      <path d="m272 54 44 108-16 9-52-101 24-16Z" fill="#E9B39E" stroke="#FFE6D0" stroke-width="3" stroke-linejoin="round"/>
+      <path d="m248 70-7-14 24-16 10 14m25 108 14 10-14 21-16-13" fill="#D7C5EC" stroke="#FFE6D0" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M299 35v-17m-9 9h18M51 48V32m-8 8h16M301 221v-14m-7 7h14" stroke="#F4D2A6" stroke-width="3" stroke-linecap="round"/>
+      <path d="M40 244c8-13 28-12 35 1 13-5 27 3 26 17H38c-4-6-3-13 2-18Z" stroke="#DCEDE4" stroke-width="3" stroke-linejoin="round"/>
+      <path d="m76 233 7-12" stroke="#F2B89E" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  </div>`);
+}
+
 function openGate(person) {
   activePerson = person;
   gateView.dataset.theme = person.theme;
   gateView.dataset.personId = person.id;
+  ensureMaduSceneArt(gateView);
   document.querySelector("#gateIndex").textContent = `CARTA 0${PEOPLE.indexOf(person) + 1} / 0${PEOPLE.length}`;
   document.querySelector("#gateSymbol").textContent = person.symbol;
   document.querySelector("#gateEyebrow").textContent = person.themeLabel;
-  document.querySelector("#gateIntro").textContent = person.subtitle;
+  document.querySelector("#gateIntro").textContent = person.id === "cosmos" ? "Entre rabiscos, personagens e uma lembrança que virou piada nossa." : person.subtitle;
   document.querySelector("#questionLabel").textContent = person.question;
   document.querySelector("#gateContent h2").innerHTML = `Antes de abrir,<br><em>uma lembrança.</em>`;
   memoryAnswer.value = "";
@@ -103,6 +123,7 @@ function openLetter(person, letter) {
   activePerson = person;
   letterView.dataset.theme = person.theme;
   letterView.dataset.personId = person.id;
+  ensureMaduSceneArt(letterView);
   document.querySelector("#letterIndex").textContent = `UMA CARTA SÓ SUA · ${person.name.toUpperCase()}`;
   document.querySelector("#letterTag").innerHTML = `<span>✳</span> ${escapeHtml(person.themeLabel).toUpperCase()}`;
   document.querySelector("#letterDate").textContent = letter.date;
