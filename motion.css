@@ -264,3 +264,32 @@ body { background-attachment: fixed; }
   .view.is-active, .letter-body p, .letter-afterword, .return-button { opacity: 1 !important; }
   .cursor-glow { display: none !important; }
 }
+
+.person-card.theme-atelier .card-orbit-mark {
+  color: rgba(255,194,163,.86);
+  font-family: var(--serif);
+  font-size: 41px;
+  text-shadow: 0 0 28px rgba(248,180,167,.3);
+}
+.person-card.theme-atelier:hover::before { transform: rotate(-6deg) scale(1.09); }
+.person-card.theme-atelier:hover::after { transform: rotate(-4deg) scale(1.08); filter: brightness(1.12); }
+[data-theme="atelier"] .scene-backdrop::after {
+  opacity: .31;
+  background-image:
+    radial-gradient(circle at 20% 30%,rgba(255,221,192,.65) 0 1px,transparent 2px),
+    radial-gradient(ellipse at 75% 65%,rgba(222,170,208,.2) 0 1.2%,transparent 10%),
+    repeating-linear-gradient(130deg,transparent 0 78px,rgba(241,195,152,.07) 79px,transparent 80px 165px);
+  background-size: 240px 220px,360px 300px,100% 100%;
+  animation: atelier-pigment-drift 34s ease-in-out infinite alternate;
+}
+[data-theme="atelier"] .scene-backdrop::before { animation: atelier-paper-drift 22s ease-in-out infinite alternate; }
+[data-theme="atelier"] .letter-decoration { text-shadow: 0 0 24px var(--scene-glow); }
+@keyframes atelier-pigment-drift {
+  from { background-position: 0 0,0 0,0 0; }
+  to { background-position: 120px 55px,-85px 65px,42px -24px; }
+}
+@keyframes atelier-paper-drift {
+  from { transform: translate3d(-1%,0,0) rotate(-1deg); }
+  to { transform: translate3d(1%,1%,0) rotate(1deg); }
+}
+
