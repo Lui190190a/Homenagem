@@ -54,3 +54,7 @@ O navegador usa apenas a chave publicável do Supabase. A chave SUPABASE_SERVICE
 - supabase/migrations/20261209000002_canvas_tools.sql: suporte aos preenchimentos e histórico individual.
 
 A preferência prefers-reduced-motion reduz as animações. No mural, as setas movem o ponto de desenho, Espaço inicia/finaliza um traço, Enter desenha um ponto ou usa o balde e Esc cancela. O quadro tem foco visível e controles ampliados para toque. As fontes usam alternativas do sistema quando Google Fonts não está disponível.
+
+## Tema Ateliê
+
+O tema `atelier` habilita a identidade visual de desenho e ilustração. A migração `supabase/migrations/20261209000003_atelier_theme.sql` expande a restrição de `public.cards.theme` para aceitar esse tema e já foi aplicada ao projeto Supabase desta homenagem. Em projetos novos, execute-a após a migração de cartas.
