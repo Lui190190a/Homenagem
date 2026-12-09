@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17221d">
+  <meta name="description" content="Um pequeno arquivo de memórias, com cartas feitas para pessoas especiais.">
+  <title>Cartas de uma turma — um arquivo de memórias</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="motion.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <main class="site-shell" id="siteShell">
+    <!-- HOME / MURAL -->
+    <section class="view home-view is-active" id="homeView" aria-labelledby="homeTitle">
+      <header class="topbar">
+        <a class="brand" href="#inicio" aria-label="Voltar ao início">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>arquivo de memórias</span>
+        </a>
+        <div class="topbar-note"><span class="live-dot"></span> uma lembrança de 2026</div>
+      </header>
+
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> 3º M-TEC DS <span class="eyebrow-divider">/</span> 2026</p>
+          <h1 id="homeTitle">Algumas pessoas<br><em>ficam com a gente.</em></h1>
+          <p class="hero-description">O ano termina, a rotina muda, mas certas conversas, risadas e pequenos momentos continuam por aqui.</p>
+          <a class="scroll-cue" href="#mural"><span class="scroll-cue-icon">↓</span><span>Encontre sua carta</span></a>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-orbit orbit-one"></div>
+          <div class="art-orbit orbit-two"></div>
+          <div class="art-sun"></div>
+          <div class="art-paper paper-back"><span>memórias<br>que ficam</span></div>
+          <div class="art-paper paper-front">
+            <div class="paper-tape"></div>
+            <span class="paper-small">CADERNO Nº 03</span>
+            <span class="paper-script">para não<br>esquecer</span>
+            <span class="paper-date">dezembro · 2026</span>
+            <span class="paper-scribble">✳</span>
+          </div>
+          <span class="art-star star-a">✳</span>
+          <span class="art-star star-b">✧</span>
+          <span class="art-caption">um capítulo<br>de cada vez</span>
+        </div>
+      </div>
+
+      <section class="roster-section" id="mural" aria-labelledby="rosterTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> O MURAL</p>
+            <h2 id="rosterTitle">Para cada um,<br><em>uma lembrança.</em></h2>
+          </div>
+          <p class="section-aside">Escolha seu nome.<br>O resto é entre nós.</p>
+        </div>
+
+        <div class="people-grid" id="peopleGrid" aria-live="polite">
+          <!-- Cartões inseridos pelo JavaScript a partir de PEOPLE em script.js -->
+        </div>
+        <p class="roster-footnote"><span>✳</span> Cartas de demonstração carregadas do Supabase. As mensagens reais podem ser gerenciadas no banco.</p>
+      </section>
+
+      <footer class="home-footer">
+        <span>feito para guardar um pedacinho do que vivemos</span>
+        <span>3º M-TEC DS <i>·</i> 2026</span>
+      </footer>
+    </section>
+
+    <!-- PORTA / PERGUNTA -->
+    <section class="view gate-view" id="gateView" hidden aria-labelledby="gateTitle">
+      <div class="scene-backdrop" id="gateBackdrop" aria-hidden="true"></div>
+      <header class="scene-topbar">
+        <button class="back-link" type="button" data-go-home><span aria-hidden="true">←</span> voltar ao mural</button>
+        <span class="scene-index" id="gateIndex">CARTA 01 / 02</span>
+      </header>
+      <div class="gate-content" id="gateContent">
+        <div class="gate-symbol" id="gateSymbol" aria-hidden="true">✧</div>
+        <p class="eyebrow gate-eyebrow" id="gateEyebrow">UM PEQUENO SEGREDO</p>
+        <h2 id="gateTitle">Antes de abrir,<br><em>uma lembrança.</em></h2>
+        <p class="gate-intro" id="gateIntro">Algumas coisas só fazem sentido para quem estava lá.</p>
+
+        <form class="memory-form" id="memoryForm" novalidate>
+          <label class="question-label" id="questionLabel" for="memoryAnswer">Qual era mesmo aquela palavra?</label>
+          <div class="answer-field-wrap">
+            <input id="memoryAnswer" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Escreva sua resposta..." aria-describedby="answerHint answerFeedback" required>
+            <span class="input-pencil" aria-hidden="true">✎</span>
+          </div>
+          <p class="answer-hint" id="answerHint">Não precisa se preocupar com acentos ou letras maiúsculas.</p>
+          <button class="unlock-button" type="submit"><span>desbloquear minha carta</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+          <p class="answer-feedback" id="answerFeedback" role="status" aria-live="polite"></p>
+        </form>
+        <div class="gate-bottom-note"><span class="tiny-star">✳</span> uma pergunta, uma memória, uma carta.</div>
+      </div>
+      <div class="scene-decoration decoration-left" aria-hidden="true"></div>
+      <div class="scene-decoration decoration-right" aria-hidden="true"></div>
+    </section>
+
+    <!-- CARTA -->
+    <section class="view letter-view" id="letterView" hidden aria-labelledby="letterHeading">
+      <div class="scene-backdrop" id="letterBackdrop" aria-hidden="true"></div>
+      <header class="scene-topbar letter-topbar">
+        <button class="back-link" type="button" data-go-home><span aria-hidden="true">←</span> voltar ao mural</button>
+        <span class="scene-index" id="letterIndex">UMA CARTA SÓ SUA</span>
+      </header>
+
+      <div class="letter-stage">
+        <div class="letter-intro-tag" id="letterTag"><span>✳</span> UMA COISA QUE EU QUERIA TE DIZER</div>
+        <article class="notebook-paper" id="notebookPaper">
+          <div class="paper-holes" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="paper-fold" aria-hidden="true"></div>
+          <div class="paper-topline">
+            <span class="paper-subject">caderno de lembranças</span>
+            <span class="paper-page-number" id="paperPageNumber">01</span>
+          </div>
+          <div class="paper-content">
+            <p class="letter-date" id="letterDate">dezembro de 2026</p>
+            <h2 id="letterHeading">Uma carta para você.</h2>
+            <div class="letter-body" id="letterBody"></div>
+            <p class="letter-signoff" id="letterSignoff">Com carinho,</p>
+            <p class="letter-signature" id="letterSignature">alguém que teve sorte de dividir esse capítulo com você.</p>
+          </div>
+          <div class="paper-bottom-doodle" aria-hidden="true">✳</div>
+        </article>
+        <div class="letter-afterword" id="letterAfterword">Algumas páginas acabam. O que a gente viveu não precisa acabar com elas.</div>
+        <button class="return-button" type="button" data-go-home>voltar para as outras cartas <span aria-hidden="true">↗</span></button>
+      </div>
+      <div class="letter-decoration letter-decoration-one" aria-hidden="true">✧</div>
+      <div class="letter-decoration letter-decoration-two" aria-hidden="true">✳</div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
