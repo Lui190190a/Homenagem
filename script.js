@@ -18,28 +18,25 @@ function renderPeople() {
     return;
   }
 
-  peopleGrid.innerHTML = PEOPLE.map((person) => `
-    <button class="person-card theme-${person.theme}" type="button" data-person-id="${escapeHtml(person.id)}" aria-label="Abrir a carta de ${escapeHtml(person.name)}">
-      <span class="card-topline">
-        <span class="card-flag">${escapeHtml(person.themeLabel)}</span>
+  peopleGrid.innerHTML = PEOPLE.map((person) => {
+    const icons = window.CardIcons ? window.CardIcons.forCard(person) : { seal: "", stamps: [] };
+    const label = person.themeLabel ? `<span class="env-theme">${escapeHtml(person.themeLabel)}</span>` : "";
+    const subtitle = person.subtitle ? `<p>${escapeHtml(person.subtitle)}</p>` : "";
+    const note = person.cardNote ? `<span class="env-note">${escapeHtml(person.cardNote)}</span>` : "";
+    return `
+    <button class="person-card envelope theme-${escapeHtml(person.theme)}" type="button" data-person-id="${escapeHtml(person.id)}" aria-label="Abrir a carta de ${escapeHtml(person.name)}">
+      <span class="env-letter-clip" aria-hidden="true"><span class="env-letter"><span class="env-letter-to">Para ${escapeHtml(person.name)}</span></span></span>
+      <svg class="env-folds" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 50 0 100 100"/></svg>
+      <span class="env-content">${label}<h3>${escapeHtml(person.name)}</h3>${subtitle}${note}</span>
+      <span class="env-open" aria-hidden="true">↗</span>
+      <span class="env-stamps" aria-hidden="true">${icons.stamps.map((icon) => `<span class="env-stamp">${icon}</span>`).join("")}</span>
+      <span class="env-flap" aria-hidden="true">
+        <svg class="env-flap-face env-flap-out" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100L50 100Z"/></svg>
+        <svg class="env-flap-face env-flap-in" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100L50 100Z"/></svg>
+        <span class="env-seal">${icons.seal}</span>
       </span>
-      <span class="card-main">
-        <h3>${escapeHtml(person.name)}</h3>
-        <p>${escapeHtml(person.subtitle)}</p>
-      </span>
-      <span class="card-bottomline">
-        <span>${escapeHtml(person.cardNote)}</span>
-        <span class="card-open" aria-hidden="true">↗</span>
-      </span>
-      <span class="card-glint" aria-hidden="true"></span>
-      ${person.id === "arcade" ? `<span class="luis-card-art" aria-hidden="true"><svg viewBox="0 0 190 145" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23 101h74l12-29-11-23H39L23 76v25Z" fill="#B9E9DC" fill-opacity=".13" stroke="#C9F5E9" stroke-width="3"/><path d="M39 80h51l-7-20H48L39 80Z" fill="#9DD9D1" fill-opacity=".3" stroke="#D7FFF1" stroke-width="2"/><path d="M43 101a10 10 0 1 0 0 .1m45-.1a10 10 0 1 0 0 .1" stroke="#F2B28E" stroke-width="5"/><path d="M56 131h89m-67 0 18-20 16 20m34 0h11l9-13-12-18h-24l-13 18h-15" stroke="#F3B58F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="101" cy="131" r="7" stroke="#F3B58F" stroke-width="3"/><circle cx="148" cy="131" r="7" stroke="#F3B58F" stroke-width="3"/><path d="M132 30h35v28h-35zM143 36v16m-8-8h16m29 21-5 7m-16-39 7-7" stroke="#FFDB9B" stroke-width="3" stroke-linecap="round"/></svg></span>` : ""}
-      ${person.id === "pessoa-03" ? `<span class="gustavo-card-art" aria-hidden="true"><svg viewBox="0 0 190 145" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19 104V78h17V62h18V48h18v16h18v16h16v24H19Z" fill="#355644" stroke="#BDE6A5" stroke-width="2"/><path d="M40 104V84h18v20m19 0V78h18v26" fill="#7FA76F"/><path d="M110 112 148 43l8 5-37 69-10 7 1-12Z" fill="#D4C47A" stroke="#F5E8B2" stroke-width="2"/><path d="m145 45 9-19 10 6-8 17" stroke="#F5E8B2" stroke-width="3" stroke-linejoin="round"/><path d="M122 90h52v32h-52z" fill="#203A32" stroke="#A9D8B3" stroke-width="2"/><path d="M133 101h7m7 0h7m7 0h-7m-21 10h7m7 0h7" stroke="#A9D8B3" stroke-width="3" stroke-linecap="round"/><path d="M28 32h16m-8-8v16m119 85h2m10 0h2" stroke="#F4D889" stroke-width="3" stroke-linecap="round"/></svg></span>` : ""}
-      ${person.id === "pessoa-04" ? `<span class="isaque-card-art" aria-hidden="true"><svg viewBox="0 0 190 145" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M33 111 67 31l23 36-30 48-27 9Z" fill="#F1D9C8" stroke="#FFF1E5" stroke-width="3" stroke-linejoin="round"/><path d="m67 31 13-12 23 36-13 12-23-36Z" fill="#DBA67F" stroke="#FFF1E5" stroke-width="3" stroke-linejoin="round"/><path d="m61 115 89-84M71 127l89-84M29 70l-17-8m24-8-11-16m87 89 20 9m-3-31 18 2" stroke="#F0B28F" stroke-width="3" stroke-linecap="round"/><path d="M120 37h37v28h-37z" fill="#241D31" stroke="#E8C7B1" stroke-width="2"/><path d="m128 55 7-9 6 7 7-10" stroke="#F0B28F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m43 28 2-8m-6 4 8 2m101 91 2-8m-6 4 8 2" stroke="#FFF1E5" stroke-width="2" stroke-linecap="round"/></svg></span>` : ""}
-      ${person.id === "pessoa-05" ? `<span class="ronaldo-card-art" aria-hidden="true"><svg viewBox="0 0 190 145" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 29 79 18l13 61-59 10-13-60Z" fill="#241E35" stroke="#F5D7BB" stroke-width="3"/><path d="m31 39 44-8 8 39-43 8-9-39Z" fill="#5A3C6A" fill-opacity=".62" stroke="#BFA5DC" stroke-width="2"/><path d="m39 67 10-13 9 7 12-18" stroke="#F5A27D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M107 69c-8-6-5-17 4-20l17-4 18 4c9 3 12 14 4 20l-11 14-11-6-11 6-10-14Z" fill="#D9E5CE" fill-opacity=".92" stroke="#FFF1D9" stroke-width="3" stroke-linejoin="round"/><path d="m120 53 4 8m21-8-4 8m-19 1 4 4m18-4-4 4" stroke="#4A3C5D" stroke-width="3" stroke-linecap="round"/><circle cx="136" cy="61" r="3" fill="#F08E6B"/><path d="m111 97 22-13 22 13-22 13-22-13Z" fill="#F0C76D" fill-opacity=".32" stroke="#F5D58D" stroke-width="2"/><path d="M28 111h27v8H28zm8-8h11v8H36zm85 26h9v-9h9v9h9v9h-9v9h-9v-9h-9z" fill="#BFE36A"/><path d="m96 31 6-10m5 15 11-3m51 30 10-4m-7 15 12 2" stroke="#F5A27D" stroke-width="3" stroke-linecap="round"/></svg></span>` : ""}
-      ${person.id === "cosmos" ? `<span class="madu-card-art" aria-hidden="true"><span class="madu-art-pencil">✎</span><span class="madu-art-cloud"><i aria-label="acento agudo">´</i></span><span class="madu-art-spark">✦</span></span>` : ""}
-      <span class="card-orbit-mark" aria-hidden="true">${escapeHtml(person.symbol)}</span>
-    </button>
-  `).join("");
+    </button>`;
+  }).join("");
 }
 
 async function loadPeople() {
@@ -173,6 +170,29 @@ function openLetter(person, letter) {
   createConfetti(person.theme);
 }
 
+// A aba abre e a carta sobe; só depois a página segue para a pergunta.
+let envelopeOpening = false;
+const ENVELOPE_OPEN_MS = 1000;
+
+function openEnvelope(card, person) {
+  if (envelopeOpening) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    openGate(person);
+    return;
+  }
+  envelopeOpening = true;
+  card.classList.add("is-opening");
+  window.setTimeout(() => {
+    envelopeOpening = false;
+    openGate(person);
+  }, ENVELOPE_OPEN_MS);
+}
+
+function closeAllEnvelopes() {
+  envelopeOpening = false;
+  peopleGrid.querySelectorAll(".is-opening").forEach((card) => card.classList.remove("is-opening"));
+}
+
 function showToast(message) {
   toast.textContent = message;
   toast.classList.add("show");
@@ -204,7 +224,7 @@ peopleGrid.addEventListener("click", (event) => {
   const card = event.target.closest("[data-person-id]");
   if (!card) return;
   const person = PEOPLE.find((entry) => entry.id === card.dataset.personId);
-  if (person) openGate(person);
+  if (person) openEnvelope(card, person);
 });
 
 memoryForm.addEventListener("submit", async (event) => {
@@ -271,6 +291,7 @@ memoryForm.addEventListener("submit", async (event) => {
 
 function returnHome() {
   activePerson = null;
+  closeAllEnvelopes();
   memoryAnswer.disabled = false;
   memoryForm.querySelector("button[type='submit']").disabled = false;
   memoryForm.classList.remove("is-unlocked", "is-shaking");
