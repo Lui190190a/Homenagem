@@ -31,9 +31,7 @@ body { background: var(--folha); }
 
 /* ---------- Rótulos: frase normal, tamanho legível ---------- */
 .eyebrow, .scene-index, .back-link, .letter-intro-tag, .paper-topline, .letter-date,
-.return-button, .answer-hint, .answer-feedback, .unlock-button, .gate-bottom-note, .toast,
-.canvas-status, .canvas-instructions, .canvas-footer, .canvas-control, .canvas-name-control,
-.tool-button, .brush-status {
+.return-button, .answer-hint, .answer-feedback, .unlock-button, .gate-bottom-note, .toast {
   font-family: var(--display);
   text-transform: none;
   letter-spacing: 0;
@@ -175,28 +173,6 @@ body { background: var(--folha); }
 .home-footer { min-height: 76px; border-top: 2px solid var(--grafite); color: rgba(37, 31, 51, .8); font: 500 15px var(--display); letter-spacing: 0; text-transform: none; }
 .home-footer .canvas-link { color: var(--caneta); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .home-footer .canvas-link:hover, .home-footer .canvas-link:focus-visible { color: var(--grafite); }
-
-/* ---------- MURAL ---------- */
-.canvas-page {
-  color: var(--grafite);
-  background-color: var(--folha);
-  background-image:
-    linear-gradient(var(--grade) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grade) 1px, transparent 1px);
-  background-size: 32px 32px;
-}
-.canvas-back { color: var(--grafite); font: 700 16px var(--display); letter-spacing: 0; text-transform: none; }
-.canvas-back:focus-visible, .canvas-page a:focus-visible { outline: 3px solid var(--caneta); outline-offset: 4px; }
-.canvas-heading h1 { color: var(--grafite); font: 800 clamp(52px, 9vw, 120px)/.9 var(--display); font-stretch: 92%; letter-spacing: -.035em; }
-.canvas-heading > p:not(.eyebrow):not(.canvas-status) { color: rgba(37, 31, 51, .8); font-size: 18px; line-height: 1.5; }
-.canvas-status { color: var(--grafite); font-size: 15px; font-weight: 500; }
-.canvas-workspace { background: var(--grafite); border: 2px solid var(--grafite); border-radius: 8px; box-shadow: 8px 8px 0 var(--margem); }
-.tool-button { font-size: 14px; font-weight: 600; }
-.tool-button:hover:not(:disabled) { border-color: var(--marca); }
-.tool-button.is-active { color: var(--grafite); border-color: var(--marca); background: var(--marca); }
-.canvas-control, .canvas-name-control, .canvas-instructions, .canvas-footer, .brush-status { font-size: 14px; }
-.canvas-width-control input { accent-color: var(--marca); }
-.canvas-name-control input { font: 500 14px var(--display); }
 
 @media (max-width: 850px) {
   .hero-grid { grid-template-columns: 1fr; min-height: 0; padding: 40px 0 48px; }

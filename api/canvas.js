@@ -54,11 +54,17 @@ module.exports = async function handler(request, response) {
 
   if (request.method === "GET") {
     try {
+      // ?after=<id> devolve só o que chegou depois desse id (usado para
+      // recuperar o que se perdeu numa queda de conexão sem baixar tudo).
+      const requestUrl = new URL(request.url || "/api/canvas", "https://canvas.local");
+      const afterParam = requestUrl.searchParams.get("after");
+      const after = afterParam !== null && /^\d{1,15}$/.test(afterParam) ? Number(afterParam) : 0;
       const query = new URLSearchParams({
         select: ACTION_FIELDS,
         order: "id.desc",
         limit: "1000"
       });
+      if (after > 0) query.set("id", "gt." + after);
       const actions = await supabaseRequest("canvas_strokes?" + query.toString());
       return response.status(200).json({ strokes: actions.reverse() });
     } catch (error) {

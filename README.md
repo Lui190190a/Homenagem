@@ -39,7 +39,7 @@ O navegador usa apenas a chave publicável do Supabase. A chave SUPABASE_SERVICE
 
 - GET /api/cards: retorna somente os dados públicos das cartas publicadas.
 - POST /api/unlock: verifica a resposta no servidor e devolve a carta quando correta. Limita tentativas a 10 por endereço IP a cada 10 minutos.
-- GET /api/canvas: carrega as ações salvas no mural.
+- GET /api/canvas: carrega as ações salvas no mural. Com ?after=<id> devolve só as ações mais novas que esse id (usado para se atualizar depois de uma queda de conexão).
 - POST /api/canvas: valida e salva um traço ou preenchimento; limita gravações a 30 por endereço IP por minuto.
 - DELETE /api/canvas: desfaz uma ação somente quando o identificador do dispositivo corresponde ao dono da ação.
 
@@ -47,7 +47,11 @@ O navegador usa apenas a chave publicável do Supabase. A chave SUPABASE_SERVICE
 
 - index.html, styles.css, motion.css e script.js: site estático, animações e interação.
 - api/cards.js e api/unlock.js: funções do Vercel.
-- api/canvas.js, canvas.html, canvas.css e canvas.js: API e interface do mural compartilhado.
+- api/canvas.js: API do mural compartilhado.
+- canvas.html e canvas.css: interface do mural (teclado, toque, leitor de tela, modo ampliado).
+- canvas.js: lista de ações, desenho, histórico e entrada (mouse, caneta, dedo e teclado).
+- canvas-sync.js: rede do mural (fila de envio com nova tentativa, tempo real, recuperação depois de queda).
+- canvas-fill.js: balde de tinta, executado em um Web Worker.
 - lib/supabase.js: cliente REST do Supabase usado apenas no servidor.
 - supabase/migrations/20261209000000_cards.sql: schema e dados fictícios iniciais.
 - supabase/migrations/20261209000001_shared_canvas.sql: schema e funções do mural compartilhado.
