@@ -255,26 +255,3 @@ loadPeople().catch((error) => {
   console.error("Could not load the cards:", error);
   peopleGrid.textContent = "Não foi possível carregar as cartas. Tente novamente.";
 });
-
-// Inclinação delicada dos cartões em dispositivos com mouse; sem efeitos extras no toque.
-if (window.matchMedia("(hover: hover) and (pointer: fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  peopleGrid.addEventListener("pointermove", (event) => {
-    const card = event.target.closest(".person-card");
-    if (!card) return;
-    const bounds = card.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / bounds.width;
-    const y = (event.clientY - bounds.top) / bounds.height;
-    card.style.setProperty("--tilt-x", `${(x - .5) * 5}deg`);
-    card.style.setProperty("--tilt-y", `${(.5 - y) * 5}deg`);
-    card.style.setProperty("--pointer-x", `${x * 100}%`);
-    card.style.setProperty("--pointer-y", `${y * 100}%`);
-  });
-  peopleGrid.addEventListener("pointerleave", () => {
-    peopleGrid.querySelectorAll(".person-card").forEach((card) => {
-      card.style.setProperty("--tilt-x", "0deg");
-      card.style.setProperty("--tilt-y", "0deg");
-      card.style.setProperty("--pointer-x", "50%");
-      card.style.setProperty("--pointer-y", "50%");
-    });
-  });
-}

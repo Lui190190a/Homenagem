@@ -59,64 +59,10 @@ body { background-attachment: fixed; }
 .star-b { animation: star-sparkle 4s 1s ease-in-out infinite; }
 @keyframes star-sparkle { 0%,100% { opacity: .9; transform: scale(1) rotate(0); } 45% { opacity: .3; transform: scale(.7) rotate(24deg); } 70% { opacity: 1; transform: scale(1.12) rotate(-9deg); } }
 /* Cartões: brilho que acompanha o ponteiro, leve inclinação e detalhes em órbita. */
-.person-card {
-  --tilt-x: 0deg;
-  --tilt-y: 0deg;
-  --pointer-x: 50%;
-  --pointer-y: 50%;
-  transform-style: preserve-3d;
-  will-change: transform;
-  transition: transform .55s var(--motion-smooth), border-color .4s ease, box-shadow .55s ease;
-}
-.person-card .card-glint {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(260px circle at var(--pointer-x) var(--pointer-y), rgba(255,255,255,.15), transparent 68%);
-  transition: opacity .45s ease;
-}
-.person-card .card-orbit-mark {
-  position: absolute;
-  z-index: 0;
-  right: 27px;
-  top: 45%;
-  color: rgba(245, 238, 221, .5);
-  font: 47px/1 var(--serif);
-  transform: translate3d(0, -50%, 0) rotate(-12deg);
-  text-shadow: 0 0 28px rgba(230, 221, 198, .2);
-  opacity: .75;
-  transition: transform .7s var(--motion-spring), opacity .4s ease;
-  pointer-events: none;
-}
-.person-card.theme-arcade .card-orbit-mark { color: rgba(159,226,202,.72); font-family: var(--mono); font-size: 37px; }
-.person-card.theme-cosmos .card-orbit-mark { color: rgba(218,203,243,.72); }
-.person-card::before { transition: transform 1.1s var(--motion-smooth), opacity .6s ease; }
-.person-card::after { transition: transform 1.1s var(--motion-spring), filter .8s ease, opacity .5s ease; }
-.person-card:hover {
-  transform: perspective(1000px) rotateX(var(--tilt-y)) rotateY(var(--tilt-x)) translate3d(0,-8px,0);
-  box-shadow: 0 28px 65px rgba(0,0,0,.24), 0 0 0 1px rgba(236,221,185,.04);
-}
-.person-card:hover .card-glint { opacity: 1; }
-.person-card:hover .card-orbit-mark { transform: translate3d(-5px,-50%,0) rotate(0deg) scale(1.18); opacity: 1; }
-.person-card.theme-cosmos:hover::before { transform: scale(1.1) rotate(18deg); }
-.person-card.theme-cosmos:hover::after { transform: scale(1.08) translate(-5px,-4px); filter: brightness(1.12); }
-.person-card.theme-arcade:hover::before { background-position: 11px 11px; }
-.person-card.theme-arcade:hover::after { transform: rotate(24deg) scale(1.08); box-shadow: 0 0 38px rgba(89,226,179,.3), inset 0 0 25px rgba(89,226,179,.2); }
-.card-number,
-.card-flag,
-.card-main,
-.card-bottomline { transform: translateZ(18px); }
-.card-open { transition: transform .45s var(--motion-spring), background .35s ease, border-color .35s ease; }
-.person-card:hover .card-open { transform: rotate(45deg) scale(1.08); border-color: rgba(255,255,255,.75); }
 /* Cenários individuais: estrelas em movimento ou grade arcade com varredura suave. */
 /* Entrada em cascata da tela da pergunta. */
 /* Carta: abertura macia, texto surgindo aos poucos e detalhes em flutuação. */
 /* Confetes com pequenos giros e variação de trajetória. */
-@media (hover: hover) and (pointer: fine) {
-  .person-card { transition: transform .55s var(--motion-smooth), border-color .4s ease, box-shadow .55s ease; }
-}
 @media (max-width: 620px) {
   .art-paper { will-change: transform; }
   .paper-back { animation-name: paper-drift-back-mobile; }
@@ -140,23 +86,11 @@ body { background-attachment: fixed; }
   .art-sun,
   .paper-back,
   .paper-front,
-  .art-star,
-  .person-card,
-  .person-card::before,
-  .person-card::after,
-  .card-orbit-mark {
-      animation: none !important;
-      transition: none !important;
-      filter: none !important;
-    }
+  .art-star {
+          animation: none !important;
+          transition: none !important;
+          filter: none !important;
+        }
   .view.is-active { opacity: 1 !important; }
   .cursor-glow { display: none !important; }
 }
-.person-card.theme-atelier .card-orbit-mark {
-  color: rgba(255,194,163,.86);
-  font-family: var(--serif);
-  font-size: 41px;
-  text-shadow: 0 0 28px rgba(248,180,167,.3);
-}
-.person-card.theme-atelier:hover::before { transform: rotate(-6deg) scale(1.09); }
-.person-card.theme-atelier:hover::after { transform: rotate(-4deg) scale(1.08); filter: brightness(1.12); }

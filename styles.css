@@ -87,29 +87,6 @@ p { margin-top: 0; }
 .section-heading h2 { margin: 0; font: 500 clamp(36px, 4.4vw, 57px)/1.08 var(--serif); letter-spacing: -.045em; }
 .section-aside { margin: 0 2px 6px 0; color: #a6ad9f; text-align: right; font: 11px/1.8 var(--mono); }
 .people-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
-.person-card { min-height: 260px; border: 1px solid rgba(230,225,209,.16); border-radius: 4px; position: relative; overflow: hidden; background: #202d26; isolation: isolate; text-align: left; padding: 28px 30px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; transition: transform .45s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .4s; animation: card-rise .7s both; }
-.person-card:nth-child(2) { animation-delay: .12s; }
-@keyframes card-rise { from { opacity: 0; } to { opacity: 1; } }
-.person-card:hover { transform: translateY(-7px); border-color: rgba(220,201,157,.5); box-shadow: 0 23px 55px rgba(0,0,0,.18); }
-.person-card:focus-visible { outline-offset: 5px; }
-.person-card::before,
-.person-card::after { content: ''; position: absolute; pointer-events: none; z-index: -1; }
-.person-card.theme-cosmos { background: radial-gradient(circle at 76% 32%, rgba(137,113,177,.33), transparent 29%), linear-gradient(120deg,#202738,#24263b 68%,#302b42); }
-.person-card.theme-cosmos::before { width: 250px; height: 250px; right: -20px; top: 20px; border: 1px solid rgba(210,193,237,.35); border-radius: 50%; box-shadow: 0 0 0 28px rgba(206,194,232,.035), 0 0 0 58px rgba(206,194,232,.025); }
-.person-card.theme-cosmos::after { width: 180px; height: 180px; right: 15px; top: 60px; border-radius: 50%; background: radial-gradient(circle at 32% 30%,#d5c4ec,#8c76b0 58%,#4c466c); opacity: .65; filter: blur(.2px); }
-.person-card.theme-arcade { background: radial-gradient(circle at 77% 43%, rgba(74,191,174,.2), transparent 29%), linear-gradient(125deg,#182f34,#173b3e 60%,#244c4a); }
-.person-card.theme-arcade::before { inset: 0; opacity: .18; background-image: linear-gradient(rgba(191,226,197,.22) 1px, transparent 1px),linear-gradient(90deg,rgba(191,226,197,.22) 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(90deg,transparent,black); }
-.person-card.theme-arcade::after { width: 130px; height: 130px; right: 33px; top: 53px; border: 5px solid rgba(166,224,190,.58); box-shadow: 0 0 25px rgba(89,226,179,.22), inset 0 0 20px rgba(89,226,179,.14); transform: rotate(12deg); border-radius: 18px; }
-.card-topline,
-.card-bottomline { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
-.card-number { font: 10px var(--mono); letter-spacing: .13em; color: rgba(241,239,226,.65); }
-.card-flag { color: rgba(241,239,226,.65); font: 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
-.card-main { position: relative; z-index: 1; max-width: 70%; }
-.card-main h3 { margin: 0 0 8px; font: 500 34px/1.05 var(--serif); letter-spacing: -.035em; color: #f3efe4; }
-.card-main p { margin: 0; font-size: 12px; line-height: 1.6; color: rgba(237,236,225,.74); }
-.card-bottomline { position: relative; z-index: 1; color: rgba(243,239,228,.85); font: 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-.card-open { width: 35px; height: 35px; border: 1px solid rgba(240,236,221,.42); border-radius: 50%; display: grid; place-items: center; font-size: 16px; transition: transform .3s, background .3s; }
-.person-card:hover .card-open { transform: rotate(45deg); background: rgba(239,233,216,.12); }
 .roster-footnote { margin: 19px 0 0; color: #899487; font: 10px/1.8 var(--mono); letter-spacing: .02em; }
 .roster-footnote span { color: var(--gold); margin-right: 7px; }
 .roster-footnote code { color: #d2c39d; font-size: inherit; }
@@ -122,9 +99,6 @@ p { margin-top: 0; }
   .hero-grid { grid-template-columns: 1fr .8fr; gap: 10px; min-height: 510px; }
   .hero-copy h1 { font-size: clamp(46px,7vw,68px); }
   .hero-art { transform: scale(.83); margin-inline: -35px; }
-  .person-card { min-height: 230px; padding: 23px; }
-  .card-main { max-width: 82%; }
-  .card-main h3 { font-size: 29px; }
 }
 @media (max-width: 620px) {
   .home-view { padding-inline: 21px; }
@@ -146,9 +120,6 @@ p { margin-top: 0; }
   .section-heading h2 { font-size: 39px; }
   .section-aside { font-size: 9px; }
   .people-grid { grid-template-columns: 1fr; gap: 12px; }
-  .person-card { min-height: 220px; padding: 22px; }
-  .card-main { max-width: 72%; }
-  .card-main h3 { font-size: 31px; }
   .roster-section { padding-bottom: 55px; }
   .home-footer { min-height: 68px; font-size: 7px; letter-spacing: .03em; }
 }
@@ -166,36 +137,6 @@ p { margin-top: 0; }
 .home-footer .canvas-link { color: var(--gold); text-decoration: none; white-space: nowrap; transition: color .2s ease; }
 .home-footer .canvas-link:hover,
 .home-footer .canvas-link:focus-visible { color: var(--ink); }
-.person-card.theme-atelier {
-  background:
-    radial-gradient(ellipse at 83% 30%, rgba(245,180,155,.25), transparent 27%),
-    radial-gradient(circle at 78% 70%, rgba(185,157,217,.2), transparent 31%),
-    linear-gradient(125deg,#30283b,#443245 62%,#503b45);
-}
-.person-card.theme-atelier::before {
-  width: 215px;
-  height: 215px;
-  right: -14px;
-  top: 16px;
-  border: 1px solid rgba(246,207,176,.48);
-  border-radius: 41% 59% 61% 39% / 43% 38% 62% 57%;
-  box-shadow: 0 0 0 14px rgba(255,214,178,.04), 0 0 0 32px rgba(213,162,200,.035);
-  transform: rotate(-13deg);
-}
-.person-card.theme-atelier::after {
-  width: 132px;
-  height: 154px;
-  right: 28px;
-  top: 49px;
-  border: 5px solid rgba(244,191,164,.75);
-  border-radius: 45% 55% 48% 52%;
-  background:
-    radial-gradient(circle at 34% 28%,rgba(255,232,193,.95) 0 9%,transparent 10%),
-    radial-gradient(circle at 73% 71%,rgba(151,192,198,.88) 0 12%,transparent 13%),
-    linear-gradient(145deg,#e1a1b6 0%,#9b80b5 58%,#637b9a 100%);
-  box-shadow: 0 0 25px rgba(229,166,181,.24), inset 0 0 20px rgba(255,223,191,.17);
-  transform: rotate(12deg);
-}
 .canvas-nav-link { display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 0 14px; border: 1px solid rgba(220,201,157,.52); border-radius: 3px; color: #f1ede2; background: rgba(201,181,139,.1); text-decoration: none; font: 11px var(--mono); letter-spacing: .07em; text-transform: uppercase; transition: background .2s, border-color .2s, transform .2s; }
 .canvas-nav-link:hover { border-color: #c9b58b; color: #fff; background: rgba(201,181,139,.2); transform: translateY(-1px); }
 .canvas-nav-link:focus-visible { outline: 2px solid #e4cc99; outline-offset: 3px; }
@@ -204,45 +145,8 @@ p { margin-top: 0; }
   .canvas-nav-link { min-height: 40px; padding-inline: 10px; font-size: 9px; letter-spacing: .03em; }
 }
 /* Identidade visual da Madu: caderno de desenho, anime e a nuvem do acento. */
-.person-card[data-person-id="cosmos"] { --madu-ink:#fae9dc; background: radial-gradient(ellipse at 82% 24%,rgba(255,190,163,.32),transparent 23%), radial-gradient(ellipse at 78% 77%,rgba(137,202,205,.24),transparent 28%), linear-gradient(128deg,#33293c 0%,#51405d 53%,#38545a 100%); }
-.person-card[data-person-id="cosmos"]::before { width:230px;height:230px;right:-12px;top:12px;border:1px solid rgba(252,218,190,.5);border-radius:48% 52% 61% 39% / 43% 38% 62% 57%;box-shadow:0 0 0 13px rgba(255,212,184,.055),0 0 0 32px rgba(190,174,226,.045);transform:rotate(-17deg); }
-.person-card[data-person-id="cosmos"]::after { width:130px;height:150px;right:36px;top:46px;border:2px solid rgba(255,226,201,.72);border-radius:48% 52% 42% 58%;background:linear-gradient(145deg,rgba(255,207,181,.35),rgba(165,144,204,.48) 50%,rgba(102,178,183,.4));box-shadow:inset 0 0 0 8px rgba(255,255,255,.06),0 0 28px rgba(237,183,193,.18);transform:rotate(10deg); }
-.madu-art-pencil { position:absolute;right:1px;top:14px;color:#ffe7c8;font-size:38px;transform:rotate(27deg);text-shadow:0 2px 8px #34253e; }
-.madu-art-cloud { position:absolute;right:5px;bottom:5px;padding:9px 12px 7px;border:1px solid rgba(255,245,224,.8);border-radius:48%;background:#f6eadb;color:#705976;font:italic 12px var(--hand);box-shadow:0 4px 0 rgba(48,39,60,.25);transform:rotate(-7deg); }
-.madu-art-cloud span { position:absolute;top:-8px;right:13px;color:#f6c29e;font:bold 22px var(--sans);transform:rotate(12deg); }
-.madu-art-spark { position:absolute;left:5px;top:0;color:#f4c79f;font-size:18px; }
-@media(max-width:620px) {
-  .person-card[data-person-id="cosmos"]::after {right:20px;width:112px;height:132px;}
-}
 /* A identidade da Madu acompanha a pergunta e a leitura da carta. */
-.person-card[data-person-id="cosmos"] .madu-art-cloud { width:41px;height:28px;padding:0;border-radius:48% 52% 46% 54%; }
-.person-card[data-person-id="cosmos"] .madu-art-cloud::before { content:"";position:absolute;width:18px;height:18px;left:6px;top:-7px;border-radius:50%;background:#f6eadb;border-top:1px solid rgba(255,245,224,.8); }
-.person-card[data-person-id="cosmos"] .madu-art-cloud i { position:absolute;z-index:1;right:8px;top:-13px;color:#f6c29e;font:bold 22px var(--sans);font-style:normal;transform:rotate(12deg); }
 /* Luis Miguel: quadros de anime, interface de jogo e desenho de carros e motos. */
-.person-card[data-person-id="arcade"] { background:radial-gradient(ellipse at 82% 24%,rgba(243,157,116,.23),transparent 24%),radial-gradient(ellipse at 75% 80%,rgba(112,197,187,.2),transparent 28%),linear-gradient(130deg,#1b2c32,#243d42 58%,#39413f); }
-.person-card[data-person-id="arcade"]::before { width:215px;height:215px;right:-16px;top:19px;border:1px solid rgba(176,227,213,.42);border-radius:3px;transform:rotate(8deg);box-shadow:0 0 0 13px rgba(177,229,216,.04),0 0 0 29px rgba(242,178,140,.035); }
-.person-card[data-person-id="arcade"]::after { width:145px;height:116px;right:23px;top:61px;border:2px solid rgba(217,244,230,.76);border-radius:4px;background:linear-gradient(135deg,rgba(47,70,73,.9),rgba(32,48,54,.92));box-shadow:0 0 22px rgba(125,219,195,.13);transform:rotate(-5deg); }
-@media(max-width:620px) {
-  .person-card[data-person-id="arcade"]::after {right:12px;width:122px;height:106px;}
-}
 /* Gustavo: biomas pixelados, ferramentas de Terraria e código da Game Jam. */
-.person-card[data-person-id="pessoa-03"] { background:radial-gradient(ellipse at 82% 22%,rgba(209,190,108,.19),transparent 23%),radial-gradient(ellipse at 78% 79%,rgba(111,183,137,.23),transparent 30%),linear-gradient(132deg,#14251e,#244033 56%,#37463a); }
-.person-card[data-person-id="pessoa-03"]::before { width:225px;height:195px;right:-12px;top:19px;border:1px solid rgba(187,226,158,.45);border-radius:2px;box-shadow:0 0 0 12px rgba(184,221,155,.045),0 0 0 28px rgba(220,198,120,.04);background:linear-gradient(180deg,rgba(151,202,168,.08),rgba(31,57,41,.08));image-rendering:pixelated; }
-.person-card[data-person-id="pessoa-03"]::after { width:138px;height:132px;right:28px;top:47px;border:2px solid rgba(191,223,165,.72);border-radius:2px;background:linear-gradient(180deg,rgba(145,191,154,.16),rgba(28,52,40,.34));box-shadow:0 0 24px rgba(143,204,144,.12); }
-@media(max-width:620px) {
-  .person-card[data-person-id="pessoa-03"]::after {right:12px;width:118px;height:108px;}
-}
 /* Isaque: páginas de mangá, traços de ação e a lembrança do RPG. */
-.person-card[data-person-id="pessoa-04"] { background:radial-gradient(ellipse at 82% 23%,rgba(231,165,126,.22),transparent 24%),radial-gradient(ellipse at 74% 79%,rgba(160,139,190,.2),transparent 30%),linear-gradient(132deg,#201d2c,#342d40 58%,#49363d); }
-.person-card[data-person-id="pessoa-04"]::before { width:220px;height:208px;right:-12px;top:17px;border:1px solid rgba(246,215,193,.47);border-radius:2px;transform:rotate(7deg);box-shadow:0 0 0 12px rgba(242,197,168,.04),0 0 0 29px rgba(186,165,213,.04); }
-.person-card[data-person-id="pessoa-04"]::after { width:136px;height:144px;right:29px;top:43px;border:2px solid rgba(247,224,208,.76);border-radius:2px;background:linear-gradient(145deg,rgba(183,136,128,.26),rgba(83,70,103,.42));box-shadow:inset 0 0 0 7px rgba(246,223,207,.05),0 0 25px rgba(218,164,144,.12);transform:rotate(-7deg); }
-@media(max-width:620px) {
-  .person-card[data-person-id="pessoa-04"]::after {right:12px;width:118px;height:108px;}
-}
 /* Ronaldo: páginas de mangá, controles e pixels de videogame. */
-.person-card[data-person-id="pessoa-05"] {background:radial-gradient(ellipse at 82% 23%,rgba(239,139,107,.2),transparent 24%),radial-gradient(ellipse at 72% 79%,rgba(184,163,215,.2),transparent 29%),linear-gradient(132deg,#201b30,#382942 58%,#3c3d45);}
-.person-card[data-person-id="pessoa-05"]::before {width:220px;height:208px;right:-12px;top:17px;border:1px solid rgba(235,212,200,.48);border-radius:2px;transform:rotate(7deg);box-shadow:0 0 0 12px rgba(242,192,153,.04),0 0 0 29px rgba(186,165,213,.04);}
-.person-card[data-person-id="pessoa-05"]::after {width:136px;height:144px;right:29px;top:43px;border:2px solid rgba(242,225,207,.72);border-radius:2px;background:linear-gradient(145deg,rgba(156,113,152,.22),rgba(62,53,88,.4));box-shadow:inset 0 0 0 7px rgba(246,223,207,.05),0 0 25px rgba(218,164,144,.12);transform:rotate(-7deg);}
-@media(max-width:620px) {
-  .person-card[data-person-id="pessoa-05"]::after {right:12px;width:118px;height:108px;}
-}

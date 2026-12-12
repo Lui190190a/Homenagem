@@ -3,8 +3,8 @@
   Cada carta da home é um envelope visto por trás: aba triangular, selo com o
   ícone do tema no bico da aba e selos postais com os outros ícones. Ao clicar,
   a aba se abre, a carta sobe de dentro e a página segue para a pergunta.
-  Carregado depois de styles.css e identity.css. As cores do corpo de cada
-  envelope continuam vindo do fundo que cada carta já tinha em styles.css.
+  Carregado depois de styles.css e identity.css. Cada envelope é um papel de
+  cor própria, com estampa e selos que lembram a pessoa (veja "Papéis").
 */
 
 .person-card.envelope {
@@ -12,6 +12,9 @@
   --env-tone: #3d3556;
   --env-accent: #d5c4ec;
   --env-ink: #231d2f;
+  --paper: #efe6d2;
+  --paper-deep: #e0d3b6;
+  --stamp-bg: rgba(255, 255, 255, .45);
   position: relative;
   display: block;
   min-height: 340px;
@@ -19,7 +22,21 @@
   overflow: visible;
   perspective: 1100px;
   text-align: left;
+  cursor: pointer;
+  color: var(--grafite);
+  background-color: var(--paper);
+  background-image: var(--pattern, none);
+  background-size: var(--pattern-size, auto);
+  background-position: var(--pattern-pos, 0 0);
+  border: 2px solid var(--grafite);
+  border-radius: 6px;
+  box-shadow: 7px 7px 0 var(--grafite);
+  transition: transform .22s ease, box-shadow .22s ease;
 }
+.person-card.envelope:nth-child(odd) { rotate: -.6deg; }
+.person-card.envelope:nth-child(even) { rotate: .5deg; margin-top: 40px; }
+.person-card.envelope:hover { transform: translate(-3px, -4px); box-shadow: 10px 11px 0 var(--margem); }
+.person-card.envelope:focus-visible { outline: 3px solid var(--caneta); outline-offset: 5px; }
 .person-card.envelope::before,
 .person-card.envelope::after { display: none; }
 .person-card.envelope.is-opening { z-index: 6; }
@@ -47,7 +64,7 @@
   height: calc(100% - var(--flap-h));
   pointer-events: none;
 }
-.env-folds path { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.env-folds path { fill: none; stroke: rgba(37, 31, 51, .28); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 
 /* Carta: só aparece acima da borda de cima do envelope, depois que a aba abre. */
 .env-letter-clip {
@@ -64,10 +81,11 @@
   top: 64px;
   height: calc(var(--flap-h) + 100px);
   border-radius: 3px;
-  background-color: #f8f2e4;
+  background-color: #fffdf6;
   background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(74, 58, 167, .16) 27px 28px);
   background-position: 0 52px;
-  box-shadow: 0 -2px 14px rgba(0, 0, 0, .2);
+  border: 2px solid var(--grafite);
+  box-shadow: 0 -2px 0 rgba(37, 31, 51, .1);
   transition: transform .65s cubic-bezier(.25, .8, .3, 1) .3s;
 }
 .env-letter-to { display: block; padding: 16px 20px 0; color: var(--caneta); font: 700 24px/1.1 var(--hand); }
@@ -83,10 +101,10 @@
   padding: 0 24px;
   text-align: center;
 }
-.env-content h3 { margin: 0; color: #f7f3ea; font: 800 clamp(32px, 3.4vw, 44px)/1 var(--display); font-stretch: 92%; letter-spacing: -.025em; }
-.env-theme { display: block; margin-bottom: 8px; color: var(--env-accent); font: 600 14px/1.3 var(--display); }
-.env-content p { max-width: 36ch; margin: 10px auto 0; color: rgba(247, 243, 234, .78); font: 400 14px/1.45 var(--display); }
-.env-note { display: block; margin-top: 8px; color: rgba(247, 243, 234, .7); font: 400 15px/1.3 var(--hand); }
+.env-content h3 { margin: 0; color: var(--grafite); font: 800 clamp(32px, 3.4vw, 44px)/1 var(--display); font-stretch: 92%; letter-spacing: -.025em; }
+.env-theme { display: block; margin-bottom: 8px; color: var(--caneta); font: 600 14px/1.3 var(--display); }
+.env-content p { max-width: 36ch; margin: 10px auto 0; color: rgba(37, 31, 51, .8); font: 400 14px/1.45 var(--display); }
+.env-note { display: block; margin-top: 8px; color: var(--caneta); font: 400 17px/1.3 var(--hand); }
 
 /* Selos postais com os ícones do tema */
 .env-stamps { position: absolute; z-index: 2; right: 18px; bottom: 16px; display: flex; gap: 8px; }
@@ -95,9 +113,9 @@
   place-items: center;
   width: 46px;
   height: 54px;
-  color: var(--env-accent);
-  background: rgba(255, 255, 255, .07);
-  border: 2px dashed color-mix(in srgb, var(--env-accent) 65%, transparent);
+  color: var(--env-tone);
+  background: var(--stamp-bg);
+  border: 2px dashed var(--grafite);
   border-radius: 3px;
   transform: rotate(-3deg);
 }
@@ -112,8 +130,9 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  color: rgba(255, 255, 255, .85);
-  border: 2px solid rgba(255, 255, 255, .4);
+  color: var(--grafite);
+  background: rgba(255, 255, 255, .5);
+  border: 2px solid var(--grafite);
   border-radius: 50%;
   font-size: 16px;
   transition: transform .3s;
@@ -135,9 +154,9 @@
 }
 .env-flap-face { position: absolute; inset: 0; display: block; width: 100%; height: 100%; backface-visibility: hidden; overflow: visible; }
 .env-flap-face path { stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.env-flap-out path { fill: color-mix(in srgb, var(--env-tone) 84%, #fff); stroke: rgba(15, 10, 25, .5); }
+.env-flap-out path { fill: var(--paper-deep); stroke: var(--grafite); }
 .env-flap-in { transform: rotateY(180deg); }
-.env-flap-in path { fill: color-mix(in srgb, var(--env-tone) 48%, #fff); stroke: var(--grafite); }
+.env-flap-in path { fill: color-mix(in srgb, var(--paper) 55%, #fff); stroke: var(--grafite); }
 .env-seal {
   position: absolute;
   left: 50%;
@@ -147,10 +166,11 @@
   width: 58px;
   height: 58px;
   margin: -29px 0 0 -29px;
-  color: var(--env-ink);
-  background: var(--env-accent);
+  color: var(--env-accent);
+  background: var(--env-tone);
+  border: 2px solid var(--grafite);
   border-radius: 50%;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, .35), inset 0 0 0 3px rgba(255, 255, 255, .28);
+  box-shadow: 3px 3px 0 var(--grafite), inset 0 0 0 3px rgba(255, 255, 255, .22);
   backface-visibility: hidden;
 }
 .seal-icon { width: 26px; height: 26px; }
@@ -159,9 +179,104 @@
 .person-card.envelope.is-opening .env-flap { transform: rotateX(180deg); z-index: 0; }
 
 @media (max-width: 620px) {
-  .person-card.envelope { --flap-h: 112px; min-height: 300px; }
+  .person-card.envelope { --flap-h: 112px; min-height: 300px; box-shadow: 5px 5px 0 var(--grafite); }
   .env-seal { width: 50px; height: 50px; margin: -25px 0 0 -25px; }
   .seal-icon { width: 23px; height: 23px; }
   .env-content { top: calc(var(--flap-h) + 42px); padding: 0 18px; }
+  .person-card.envelope:nth-child(even) { margin-top: 0; }
   .env-stamp { width: 40px; height: 48px; }
 }
+
+/*
+  PAPÉIS
+  Cada pessoa tem um papel: cor, estampa na frente e (em icons.js) o ícone do
+  selo e os selos postais. Para ajustar uma carta, mude só o bloco dela.
+  --paper: cor do papel · --paper-deep: cor da aba · --pattern: estampa.
+*/
+/* Padrão (temas sem papel próprio): folha pautada */
+.person-card.envelope {
+  --pattern: repeating-linear-gradient(0deg, transparent 0 27px, rgba(74, 58, 167, .14) 27px 28px);
+}
+.person-card.envelope.theme-cosmos { --paper: #d9d2f3; --paper-deep: #c3b9e8; }
+.person-card.envelope.theme-arcade { --paper: #c9ecdc; --paper-deep: #aedcc7; }
+.person-card.envelope.theme-atelier { --paper: #f6d6e3; --paper-deep: #eab9cf; }
+
+/* Madu: ateliê. Manchas de tinta e pinceladas. */
+.person-card.envelope[data-person-id="cosmos"] {
+  --paper: #f7d9e4; --paper-deep: #eebccf;
+  --pattern:
+    radial-gradient(circle at 10% 82%, #f5c08f 0 20px, transparent 21px),
+    radial-gradient(circle at 21% 93%, #8fd0d6 0 11px, transparent 12px),
+    radial-gradient(circle at 90% 74%, #b9a5ec 0 24px, transparent 25px),
+    radial-gradient(circle at 78% 95%, #e5826a 0 12px, transparent 13px),
+    radial-gradient(circle at 96% 96%, #fff6b8 0 9px, transparent 10px);
+}
+/* Luis Miguel: jogos e corrida. Faixa quadriculada e pixels. */
+.person-card.envelope[data-person-id="arcade"] {
+  --paper: #c9ecdc; --paper-deep: #a7dcc4;
+  --pattern:
+    conic-gradient(var(--grafite) 25%, transparent 0 50%, var(--grafite) 0 75%, transparent 0),
+    linear-gradient(rgba(37, 31, 51, .08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 31, 51, .08) 1px, transparent 1px);
+  --pattern-size: 22px 22px, 22px 22px, 22px 22px;
+  --pattern-pos: 0 100%, 0 0, 0 0;
+}
+.person-card.envelope[data-person-id="arcade"] { background-repeat: repeat-x, repeat, repeat; }
+/* Gustavo: código e castelo. Linhas de terminal e tijolos. */
+.person-card.envelope[data-person-id="pessoa-03"] {
+  --paper: #dcebb6; --paper-deep: #c3d98f;
+  --pattern:
+    linear-gradient(rgba(37, 31, 51, .16) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(37, 31, 51, .16) 2px, transparent 2px);
+  --pattern-size: 56px 26px, 56px 52px;
+  --pattern-pos: 0 0, 0 0;
+}
+/* Isaque: projeto e desenho. Papel de desenho técnico com pontos e régua. */
+.person-card.envelope[data-person-id="pessoa-04"] {
+  --paper: #fbd9c2; --paper-deep: #f2bb98;
+  --pattern:
+    repeating-linear-gradient(90deg, var(--grafite) 0 2px, transparent 2px 12px),
+    radial-gradient(rgba(37, 31, 51, .3) 1.5px, transparent 2px);
+  --pattern-size: 100% 10px, 20px 20px;
+  --pattern-pos: 0 100%, 0 0;
+}
+.person-card.envelope[data-person-id="pessoa-04"] { background-repeat: no-repeat, repeat; }
+/* Ronaldo: TV e videogame. Linhas de tela e barras de cor. */
+.person-card.envelope[data-person-id="pessoa-05"] {
+  --paper: #bddbf3; --paper-deep: #9cc6e8;
+  --pattern:
+    linear-gradient(90deg, #f5c08f 0 16%, #f6e58d 0 32%, #9fd9b5 0 48%, #8fd0d6 0 64%, #b9a5ec 0 80%, #e5826a 0),
+    repeating-linear-gradient(0deg, rgba(37, 31, 51, .1) 0 3px, transparent 3px 7px);
+  --pattern-size: 100% 16px, auto;
+  --pattern-pos: 0 100%, 0 0;
+}
+.person-card.envelope[data-person-id="pessoa-05"] { background-repeat: no-repeat, repeat; }
+/* Jogos, pixels e nostalgia */
+.person-card.envelope[data-person-id="pessoa-06"] {
+  --paper: #f8e28f; --paper-deep: #efcd5f;
+  --pattern: conic-gradient(rgba(37, 31, 51, .13) 25%, transparent 0 50%, rgba(37, 31, 51, .13) 0 75%, transparent 0);
+  --pattern-size: 26px 26px;
+}
+/* Céu, estrelas e constelações */
+.person-card.envelope[data-person-id="pessoa-07"] {
+  --paper: #cfcaf4; --paper-deep: #b5aeea;
+  --pattern:
+    radial-gradient(circle at 12% 70%, var(--grafite) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 26% 88%, var(--grafite) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 40% 76%, var(--margem) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 63% 92%, var(--grafite) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 80% 66%, var(--grafite) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 91% 86%, var(--margem) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 5% 90%, var(--margem) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 52% 82%, var(--grafite) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 71% 78%, var(--grafite) 0 1.5px, transparent 2px);
+}
+/* Presente e carinho: bolinhas */
+.person-card.envelope[data-person-id="pessoa-08"] {
+  --paper: #f8cbd6; --paper-deep: #f0a9bb;
+  --pattern: radial-gradient(rgba(229, 130, 106, .5) 4px, transparent 5px);
+  --pattern-size: 30px 30px;
+}
+
+/* Faixa decorativa na base: sobe os selos para não encostar nela. */
+.person-card.envelope:is([data-person-id="arcade"], [data-person-id="pessoa-04"], [data-person-id="pessoa-05"]) :is(.env-stamps, .env-open) { bottom: 30px; }
