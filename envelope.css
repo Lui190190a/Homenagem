@@ -24,15 +24,16 @@
 .person-card.envelope::after { display: none; }
 .person-card.envelope.is-opening { z-index: 6; }
 
-/* Cores por tema; algumas cartas têm cor própria. */
-.person-card.envelope.theme-cosmos { --env-tone: #3d3556; --env-accent: #d5c4ec; }
-.person-card.envelope.theme-arcade { --env-tone: #24474a; --env-accent: #a9e3cf; }
-.person-card.envelope.theme-atelier { --env-tone: #4d3a4f; --env-accent: #f2b28e; }
-.person-card.envelope[data-person-id="cosmos"] { --env-tone: #51405d; --env-accent: #f3bca3; }
-.person-card.envelope[data-person-id="arcade"] { --env-tone: #2c474b; --env-accent: #b7e9d9; }
-.person-card.envelope[data-person-id="pessoa-03"] { --env-tone: #34573f; --env-accent: #d6e6a8; }
-.person-card.envelope[data-person-id="pessoa-04"] { --env-tone: #43324f; --env-accent: #f2b595; }
-.person-card.envelope[data-person-id="pessoa-05"] { --env-tone: #3e2f50; --env-accent: #f5a27d; }
+/* Cores por tema; algumas cartas têm cor própria. Valem para o envelope
+   na home e para o portão e a carta (scenes.css). */
+:is(.person-card.envelope.theme-cosmos, [data-theme="cosmos"]) { --env-tone: #3d3556; --env-accent: #d5c4ec; }
+:is(.person-card.envelope.theme-arcade, [data-theme="arcade"]) { --env-tone: #24474a; --env-accent: #a9e3cf; }
+:is(.person-card.envelope.theme-atelier, [data-theme="atelier"]) { --env-tone: #4d3a4f; --env-accent: #f2b28e; }
+:is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="cosmos"] { --env-tone: #51405d; --env-accent: #f3bca3; }
+:is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="arcade"] { --env-tone: #2c474b; --env-accent: #b7e9d9; }
+:is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-03"] { --env-tone: #34573f; --env-accent: #d6e6a8; }
+:is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-04"] { --env-tone: #43324f; --env-accent: #f2b595; }
+:is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-05"] { --env-tone: #3e2f50; --env-accent: #f5a27d; }
 
 /* Vincos do bolso: das pontas de baixo até o bico da aba. */
 .env-folds {

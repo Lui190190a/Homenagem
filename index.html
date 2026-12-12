@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="motion.css">
   <link rel="stylesheet" href="identity.css">
   <link rel="stylesheet" href="envelope.css">
+  <link rel="stylesheet" href="scenes.css">
   <script src="icons.js" defer></script>
   <script src="script.js" defer></script>
 </head>
@@ -69,51 +70,43 @@
       </footer>
     </section>
 
-    <!-- PORTA / PERGUNTA -->
+    <!-- PORTÃO: a pergunta antes de abrir a carta -->
     <section class="view gate-view" id="gateView" hidden aria-labelledby="gateTitle">
-      <div class="scene-backdrop" id="gateBackdrop" aria-hidden="true"></div>
       <header class="scene-topbar">
-        <button class="back-link" type="button" data-go-home><span aria-hidden="true">←</span> voltar ao mural</button>
+        <button class="back-link" type="button" data-go-home><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Voltar às cartas</button>
         <span class="scene-index" id="gateIndex">Carta</span>
       </header>
       <div class="gate-content" id="gateContent">
-        <div class="gate-symbol" id="gateSymbol" aria-hidden="true">✧</div>
-        <p class="eyebrow gate-eyebrow" id="gateEyebrow">Sua carta</p>
-        <h2 id="gateTitle">Antes de abrir,<br><em>uma pergunta.</em></h2>
+        <article class="gate-sheet">
+          <div class="gate-stickers" id="gateStickers" aria-hidden="true"></div>
+          <p class="gate-theme" id="gateEyebrow" hidden></p>
+          <h2 id="gateTitle">Antes de abrir,<br><em>uma lembrança.</em></h2>
 
-        <form class="memory-form" id="memoryForm" novalidate>
-          <label class="question-label" id="questionLabel" for="memoryAnswer">Qual era mesmo aquela palavra?</label>
-          <div class="answer-field-wrap">
-            <input id="memoryAnswer" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Sua resposta" aria-describedby="answerHint answerFeedback" required>
-            <span class="input-pencil" aria-hidden="true">✎</span>
-          </div>
-          <p class="answer-hint" id="answerHint">Acentos e maiúsculas não fazem diferença.</p>
-          <button class="unlock-button" type="submit"><span>Abrir carta</span><span class="button-arrow" aria-hidden="true">↗</span></button>
-          <p class="answer-feedback" id="answerFeedback" role="status" aria-live="polite"></p>
-        </form>
-
+          <form class="memory-form" id="memoryForm" novalidate>
+            <label class="question-label" id="questionLabel" for="memoryAnswer">Qual era mesmo aquela palavra?</label>
+            <div class="answer-field">
+              <input id="memoryAnswer" name="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="escreva aqui" aria-describedby="answerHint answerFeedback" required>
+            </div>
+            <p class="answer-hint" id="answerHint">Acentos e maiúsculas não fazem diferença.</p>
+            <button class="unlock-button" type="submit">Abrir carta <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+            <p class="answer-feedback" id="answerFeedback" role="status" aria-live="polite"></p>
+          </form>
+        </article>
       </div>
-      <div class="scene-decoration decoration-left" aria-hidden="true"></div>
-      <div class="scene-decoration decoration-right" aria-hidden="true"></div>
     </section>
 
     <!-- CARTA -->
     <section class="view letter-view" id="letterView" hidden aria-labelledby="letterHeading">
-      <div class="scene-backdrop" id="letterBackdrop" aria-hidden="true"></div>
-      <header class="scene-topbar letter-topbar">
-        <button class="back-link" type="button" data-go-home><span aria-hidden="true">←</span> voltar ao mural</button>
+      <header class="scene-topbar">
+        <button class="back-link" type="button" data-go-home><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Voltar às cartas</button>
         <span class="scene-index" id="letterIndex">Uma carta só sua</span>
       </header>
 
       <div class="letter-stage">
-        <div class="letter-intro-tag" id="letterTag"><span>✳</span> PARA VOCÊ</div>
+        <p class="letter-intro-tag" id="letterTag" hidden></p>
         <article class="notebook-paper" id="notebookPaper">
           <div class="paper-holes" aria-hidden="true"><span></span><span></span><span></span></div>
-          <div class="paper-fold" aria-hidden="true"></div>
-          <div class="paper-topline">
-            <span class="paper-subject">carta</span>
-            <span class="paper-page-number" id="paperPageNumber">01</span>
-          </div>
+          <div class="paper-seal" id="letterSeal" aria-hidden="true"></div>
           <div class="paper-content">
             <p class="letter-date" id="letterDate">dezembro de 2026</p>
             <h2 id="letterHeading">Uma carta para você.</h2>
@@ -121,13 +114,10 @@
             <p class="letter-signoff" id="letterSignoff">Com carinho,</p>
             <p class="letter-signature" id="letterSignature"></p>
           </div>
-          <div class="paper-bottom-doodle" aria-hidden="true">✳</div>
         </article>
 
-        <button class="return-button" type="button" data-go-home>voltar para as outras cartas <span aria-hidden="true">↗</span></button>
+        <button class="return-button" type="button" data-go-home><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg> Voltar às outras cartas</button>
       </div>
-      <div class="letter-decoration letter-decoration-one" aria-hidden="true">✧</div>
-      <div class="letter-decoration letter-decoration-two" aria-hidden="true">✳</div>
     </section>
   </main>
 
