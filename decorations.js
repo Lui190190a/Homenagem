@@ -201,7 +201,6 @@
       const response = await fetch("/api/cards", { headers: { Accept: "application/json" } });
       const data = await response.json();
       people = Array.isArray(data.people) ? data.people : [];
-      installDock();
       const personField = document.querySelector("#editorPerson");
       personField.replaceChildren(...people.map((person) => {
         const option = document.createElement("option");
