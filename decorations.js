@@ -50,6 +50,13 @@
     host.style.zIndex = layer === "behind" ? "0" : "10";
     if (editorAuthenticated && target.dataset.stickerEditorListener !== "true") {
       target.addEventListener("pointerdown", beginPlace);
+      target.addEventListener("click", (event) => {
+        if (target.dataset.stickerPlacementClick === "true") {
+          delete target.dataset.stickerPlacementClick;
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }, true);
       target.dataset.stickerEditorListener = "true";
     }
     return host;
@@ -257,7 +264,9 @@
 
   function beginPlace(event) {
     if (!editorAuthenticated || !placementArmed || !event.isPrimary || event.button !== 0) return;
-    if (event.target.closest(".site-sticker, a, button, input, select, textarea, form")) return;
+    if (event.target.closest(".site-sticker, input, select, textarea, form")) return;
+    const interactive = event.target.closest("a, button");
+    if (interactive && interactive !== event.currentTarget) return;
     const assetId = document.querySelector("#editorAsset")?.value;
     if (!assetId) return setStatus("Adicione ou escolha uma figurinha primeiro.");
     const target = event.currentTarget;
@@ -265,6 +274,9 @@
       && node.dataset.targetKey === currentTargetKey() && node.dataset.layer === currentLayer);
     if (!host) return;
     placementArmed = false;
+    if (target.matches(".person-card.envelope")) target.dataset.stickerPlacementClick = "true";
+    event.preventDefault();
+    event.stopPropagation();
     const rect = target.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const item = {
