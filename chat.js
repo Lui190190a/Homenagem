@@ -20,6 +20,8 @@
   const RECONNECT_AFTER_MS = 12000;
   const GROUP_WINDOW_MS = 5 * 60 * 1000;
   const NEAR_BOTTOM_PX = 120;
+  const MAX_KEPT = 200;        // mensagens guardadas na página
+  const KEEP_AFTER_TRIM = 120; // quantas sobram depois de aparar
 
   const $ = (selector) => document.querySelector(selector);
   const log = $("#chatLog");
@@ -199,15 +201,22 @@
     list.appendChild(item);
   }
 
+  let rendered = []; // assinaturas do que já está na tela
   function render(options) {
     const stick = !(options && options.keepScroll) && (isNearBottom() || (options && options.forceBottom));
     const previousTop = log.scrollTop;
-    list.textContent = "";
-    let previous = null;
-    for (const message of ordered()) {
-      buildItem(message, previous);
-      previous = message;
+    // Só desenha o que é novo no fim da lista; refaz tudo apenas quando algo
+    // do começo mudou (mensagem apagada, envio confirmado, histórico aparado).
+    const items = ordered();
+    const sigs = items.map((m) => `${m.clientId}|${m.state}`);
+    const keep = rendered.length > 0 && rendered.length <= sigs.length && rendered.every((sig, i) => sig === sigs[i]);
+    let previous = keep ? items[rendered.length - 1] : null;
+    if (!keep) list.textContent = "";
+    for (let i = keep ? rendered.length : 0; i < items.length; i += 1) {
+      buildItem(items[i], previous);
+      previous = items[i];
     }
+    rendered = sigs;
     emptyHint.hidden = messages.size > 0 || !loaded;
     if (stick) scrollToBottom(false);
     else log.scrollTop = previousTop;
@@ -224,6 +233,14 @@
   function clearUnread() {
     unread = 0;
     updateUnread();
+  }
+
+  // Mantém poucas mensagens na memória: passou de MAX_KEPT, apara as mais antigas
+  // (só quando a pessoa está lendo o fim, para não mexer no que ela rola).
+  function trimHistory() {
+    if (messages.size <= MAX_KEPT || (isOpen() && !isNearBottom())) return;
+    const confirmed = Array.from(messages.values()).filter((m) => m.state === "ok").sort((a, b) => a.id - b.id);
+    for (const old of confirmed.slice(0, Math.max(0, messages.size - KEEP_AFTER_TRIM))) messages.delete(old.clientId);
   }
 
   // Aceita uma mensagem vinda do servidor (API ou broadcast). Retorna true se for nova.
@@ -243,6 +260,7 @@
     };
     if (record.id > lastId) lastId = record.id;
     messages.set(row.client_id, record);
+    trimHistory();
     if (existing && existing.state === "ok") return false;
     if (!mine && options && options.announce) {
       if (isOpen() && isNearBottom() && !document.hidden) { /* já vai rolar até o fim */ }
