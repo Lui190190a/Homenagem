@@ -22,6 +22,11 @@
   const MAX_NAME_LENGTH = 24;
   const FILL_EDGE_TOLERANCE = 80;
   const UNDO_HISTORY_LIMIT = 3;
+  const LIVE_SEND_MS = 80;        // de quanto em quanto tempo o traço em andamento é enviado
+  const LIVE_CHUNK_POINTS = 50;   // pontos por mensagem
+  const MAX_LIVE_POINTS = 1500;   // limite de um traço ao vivo recebido
+  const MAX_LIVE_STROKES = 24;    // traços ao vivo de outras pessoas ao mesmo tempo
+  const LIVE_TTL_MS = 4000;       // some se parar de chegar (e o traço final não vier)
   const MIN_STEP_CSS_PX = 0.6;
   const RESIZE_DEBOUNCE_MS = 150;
   const OWNER_KEY = "cartas-canvas-owner";
@@ -271,6 +276,10 @@
     for (const action of actions.values()) {
       if (action.id === null && action.action_type === "stroke" && !appliedSet.has(keyOf(action))) drawStroke(view, dims, action);
     }
+    for (const live of liveStrokes.values()) {
+      drawStroke(view, dims, live);
+      live.drawnTo = live.points.length;
+    }
     if (currentStroke) drawStroke(view, dims, currentStroke);
     liveFrom = currentStroke ? currentStroke.points.length - 1 : 0;
     liveReset = false;
@@ -388,6 +397,7 @@
       liveReset = true;
     }
     stroke.points.push(point);
+    if (stroke === currentStroke) liveAdd(point);
     queueLive();
   }
 
@@ -423,6 +433,7 @@
     onInsert: (payload) => adoptRemote(payload && payload.new),
     onDelete: (payload) => dropRemote(payload && payload.old),
     onCursor: handleRemoteCursor,
+    onLive: handleRemoteStroke,
     onSaved: (row) => adoptRemote(row),
     onSaveFailed: (action, message) => {
       removeAction(action);
@@ -489,6 +500,7 @@
   }
 
   function adoptRemote(row) {
+    if (row && typeof row.client_id === "string") liveStrokes.delete(row.client_id); // o traço final chegou
     const result = ingest(row);
     if (!result) return;
     if ((result.isNew || result.promoted) && result.action.owner_id === ownerId && result.action.id !== null) {
@@ -515,6 +527,107 @@
         await new Promise((resolve) => setTimeout(resolve, Math.min(30000, 2000 * 2 ** attempt)));
       }
     }
+  }
+
+  // ----- Traços dos outros, enquanto são desenhados -----
+  const liveStrokes = new Map(); // client_id -> { owner, color, line_width, points, lastSeen, drawnTo, broken }
+  let liveFrameRemote = 0;
+  let liveSweep = 0;
+
+  function dropLive(id) {
+    if (!liveStrokes.delete(id)) return;
+    if (dims) present();
+    if (!liveStrokes.size) { clearInterval(liveSweep); liveSweep = 0; }
+  }
+
+  function drawRemoteLive() {
+    liveFrameRemote = 0;
+    if (!dims) return;
+    for (const live of liveStrokes.values()) {
+      const from = Math.max(0, live.drawnTo - 1);
+      if (live.points.length <= live.drawnTo || live.points.length - from < 1) continue;
+      drawStroke(view, dims, { points: live.points.slice(from), color: live.color, line_width: live.line_width });
+      live.drawnTo = live.points.length;
+    }
+  }
+
+  function handleRemoteStroke(payload) {
+    if (!payload || typeof payload.ownerId !== "string" || payload.ownerId === ownerId
+      || typeof payload.strokeId !== "string" || !UUID_PATTERN.test(payload.strokeId)) return;
+    sync.noteRemoteActivity();
+    const id = payload.strokeId;
+    if (payload.cancel === true) { dropLive(id); return; }
+    const saved = actions.get(id);
+    if (saved && saved.id !== null) return; // o traço final já chegou
+    const width = Number(payload.width);
+    const from = Number(payload.from);
+    const points = payload.points;
+    if (typeof payload.color !== "string" || !HEX_PATTERN.test(payload.color)
+      || !Number.isInteger(width) || width < 1 || width > 32
+      || !Number.isInteger(from) || from < 0 || !Array.isArray(points) || points.length > LIVE_CHUNK_POINTS
+      || !points.every((p) => Array.isArray(p) && p.length === 2
+        && Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1)) return;
+
+    let live = liveStrokes.get(id);
+    if (!live) {
+      if (from !== 0 || !points.length) return; // perdemos o começo: espera o traço final
+      for (const [other, item] of liveStrokes) if (item.owner === payload.ownerId) dropLive(other); // um por pessoa
+      if (liveStrokes.size >= MAX_LIVE_STROKES) return;
+      live = { owner: payload.ownerId, color: payload.color.toLowerCase(), line_width: width, points: [], lastSeen: 0, drawnTo: 0, broken: false };
+      liveStrokes.set(id, live);
+      if (!liveSweep) {
+        liveSweep = setInterval(() => {
+          const now = Date.now();
+          for (const [key, item] of liveStrokes) if (now - item.lastSeen > LIVE_TTL_MS) dropLive(key);
+        }, 1000);
+      }
+    }
+    live.lastSeen = Date.now();
+    if (live.broken) return;
+    if (from > live.points.length) { live.broken = true; return; } // faltou um pedaço
+    const fresh = points.slice(live.points.length - from);
+    if (live.points.length + fresh.length > MAX_LIVE_POINTS) { live.broken = true; return; }
+    for (const p of fresh) live.points.push(p);
+    if (fresh.length && !liveFrameRemote) liveFrameRemote = window.requestAnimationFrame(drawRemoteLive);
+  }
+
+  // ----- O meu traço, enviado aos poucos enquanto desenho -----
+  let liveOut = null; // { id, color, width, sent, buffer, timer }
+  const round4 = (p) => [Math.round(p[0] * 10000) / 10000, Math.round(p[1] * 10000) / 10000];
+
+  function liveStart(stroke) {
+    liveOut = { id: stroke.client_id, color: stroke.color, width: stroke.line_width, sent: 0, buffer: [stroke.points[0]], timer: 0 };
+    liveSchedule();
+  }
+
+  function liveAdd(point) {
+    if (!liveOut) return;
+    liveOut.buffer.push(point);
+    liveSchedule();
+  }
+
+  function liveSchedule() {
+    if (liveOut && !liveOut.timer) liveOut.timer = setTimeout(() => liveFlush(false, false), LIVE_SEND_MS);
+  }
+
+  function liveFlush(end, cancel) {
+    const out = liveOut;
+    if (!out) return;
+    clearTimeout(out.timer);
+    out.timer = 0;
+    if (end || cancel) liveOut = null;
+    do {
+      const chunk = out.buffer.splice(0, LIVE_CHUNK_POINTS).map(round4);
+      const last = !out.buffer.length;
+      if (!chunk.length && !(last && (end || cancel))) break;
+      if (out.sent + chunk.length <= MAX_LIVE_POINTS || cancel) {
+        sync.sendLive({
+          ownerId, strokeId: out.id, color: out.color, width: out.width, from: out.sent, points: chunk,
+          end: end && last, cancel: cancel && last
+        });
+      }
+      out.sent += chunk.length;
+    } while (out.buffer.length);
   }
 
   // ----- Cursores dos outros -----
@@ -598,6 +711,7 @@
   function beginStroke(point) {
     if (!dims) return;
     currentStroke = newAction("stroke", [point]);
+    liveStart(currentStroke);
     liveFrom = 0;
     drawStroke(view, dims, currentStroke);
     updateEmptyHint();
@@ -608,6 +722,7 @@
     if (!stroke) return;
     currentStroke = null;
     if (liveFrame) { window.cancelAnimationFrame(liveFrame); liveFrame = 0; }
+    liveFlush(!discard, discard);
     if (discard) {
       present();
       updateEmptyHint();
@@ -695,7 +810,8 @@
     const samples = activePointer && typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [];
     const point = pointFromEvent(event);
     if (event.pointerType !== "touch") movePointerCursor(point);
-    broadcastCursor(point, true);
+    // Enquanto desenha, o próprio traço ao vivo já mostra onde a pessoa está: poupa mensagens.
+    if (!currentStroke) broadcastCursor(point, true);
     if (!activePointer || !currentStroke) return;
     if (!samples.length) samples.push(event);
     for (const sample of samples) appendPoint(currentStroke, pointFromEvent(sample));

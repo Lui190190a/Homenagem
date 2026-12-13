@@ -51,7 +51,7 @@
   function create(options) {
     const {
       ownerId, supabaseUrl, supabaseKey, channelName,
-      getLatestId, onRows, onInsert, onDelete, onCursor, onStatus, onSaved, onSaveFailed, onPending
+      getLatestId, onRows, onInsert, onDelete, onCursor, onLive, onStatus, onSaved, onSaveFailed, onPending
     } = options;
 
     // ---- Leitura -----------------------------------------------------------
@@ -187,7 +187,7 @@
           return false;
         }
       }
-      client = root.supabase.createClient(supabaseUrl, supabaseKey, { realtime: { params: { eventsPerSecond: 20 } } });
+      client = root.supabase.createClient(supabaseUrl, supabaseKey, { realtime: { params: { eventsPerSecond: 40 } } });
       return true;
     }
 
@@ -237,6 +237,7 @@
         .on("broadcast", { event: "INSERT" }, (message) => onInsert(unwrap(message)))
         .on("broadcast", { event: "DELETE" }, (message) => onDelete(unwrap(message)))
         .on("broadcast", { event: "CURSOR" }, (message) => onCursor(unwrap(message)))
+        .on("broadcast", { event: "STROKE" }, (message) => { if (onLive) onLive(unwrap(message)); })
         .subscribe(handleStatus);
       armWatchdog();
       startPolling();
@@ -279,8 +280,14 @@
       try { await channel.send({ type: "broadcast", event: "CURSOR", payload }); } catch (error) { /* cursor é descartável */ }
     }
 
+    /** Pedaço de um traço em andamento. Quem chama controla a frequência; perder um pedaço não é grave. */
+    async function sendLive(payload) {
+      if (!channel || !live || document.hidden) return;
+      try { await channel.send({ type: "broadcast", event: "STROKE", payload }); } catch (error) { /* o traço final chega pelo banco */ }
+    }
+
     return {
-      loadInitial, resync, save, remove, sendCursor, noteRemoteActivity,
+      loadInitial, resync, save, remove, sendCursor, sendLive, noteRemoteActivity,
       start: connect,
       get pending() { return outbox.length; }
     };
