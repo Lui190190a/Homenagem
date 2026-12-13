@@ -202,6 +202,15 @@
       const data = await response.json();
       people = Array.isArray(data.people) ? data.people : [];
       installDock();
+      const personField = document.querySelector("#editorPerson");
+      personField.replaceChildren(...people.map((person) => {
+        const option = document.createElement("option");
+        option.value = person.id;
+        option.textContent = person.name;
+        return option;
+      }));
+      if (!people.some((person) => person.id === currentPerson)) currentPerson = people[0]?.id || null;
+      personField.value = currentPerson || "";
       syncDock();
       renderDecorations();
     } catch { setStatus("As pessoas não puderam ser carregadas."); }
