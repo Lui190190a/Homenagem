@@ -77,6 +77,35 @@
     return result;
   }
 
+  // As posições da home até 30% pertencem à composição do topo.
+  // Guardamos a altura como fração da hero (multiplicada por 30 para manter o formato atual da API).
+  function isHomeHeroPlacement(item) {
+    return item.targetType === "home" && item.y <= 30;
+  }
+
+  function applyPlacementGeometry(image, item, host) {
+    const hostRect = host.getBoundingClientRect();
+    if (isHomeHeroPlacement(item)) {
+      const hero = document.querySelector("#homeView .hero-grid");
+      const heroRect = hero?.getBoundingClientRect();
+      if (heroRect && hostRect.width && heroRect.height) {
+        image.style.left = item.x + "%";
+        image.style.top = (heroRect.top - hostRect.top + heroRect.height * item.y / 30) + "px";
+        if (window.matchMedia("(max-width: 850px)").matches) {
+          const art = hero.querySelector(".hero-art");
+          const artWidth = art?.getBoundingClientRect().width || hostRect.width;
+          image.style.width = Math.min(hostRect.width * 0.46, artWidth * item.width / 100 * 4) + "px";
+        } else {
+          image.style.width = item.width + "%";
+        }
+        return;
+      }
+    }
+    image.style.left = item.x + "%";
+    image.style.top = item.y + "%";
+    image.style.width = item.width + "%";
+  }
+
   function renderDecorations() {
     const targetMap = new Map();
     for (const entry of allTargets()) {
@@ -99,9 +128,7 @@
         image.alt = "";
         image.draggable = false;
         image.dataset.placementId = item.id;
-        image.style.left = item.x + "%";
-        image.style.top = item.y + "%";
-        image.style.width = item.width + "%";
+        applyPlacementGeometry(image, item, host);
         image.style.transform = "translate(-50%,-50%) rotate(" + item.rotation + "deg)";
         image.style.zIndex = String((item.layer === "behind" ? 1 : 10) + item.zIndex);
         image.style.pointerEvents = editorAuthenticated ? "auto" : "none";
@@ -136,7 +163,7 @@
   function updatePlacementVisual(item) {
     const image = document.querySelector('.site-sticker[data-placement-id="' + CSS.escape(item.id) + '"]');
     if (!image) return;
-    image.style.width = item.width + "%";
+    applyPlacementGeometry(image, item, image.parentElement);
     image.style.transform = "translate(-50%,-50%) rotate(" + item.rotation + "deg)";
     const handle = image.parentElement.querySelector(".site-sticker-rotate");
     if (handle) positionRotateHandle(handle, item, image.parentElement);
@@ -316,7 +343,10 @@
       targetType: currentType,
       personId: currentType === "home" ? null : currentPerson,
       layer: currentLayer, x: (event.clientX - rect.left) / rect.width * 100,
-      y: (event.clientY - rect.top) / rect.height * 100,
+      y: currentType === "home"
+        ? Math.max(0, Math.min(30, (event.clientY - (document.querySelector("#homeView .hero-grid")?.getBoundingClientRect().top ?? rect.top))
+          / (document.querySelector("#homeView .hero-grid")?.getBoundingClientRect().height || rect.height) * 30))
+        : (event.clientY - rect.top) / rect.height * 100,
       width: currentWidth, rotation: currentRotation, zIndex: placements.length
     };
     placements.push(item);
@@ -326,14 +356,16 @@
   }
 
   function positionRotateHandle(handle, item, host) {
-    const rect = host.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const radius = item.width * rect.width / 200;
-    const centerX = item.x * rect.width / 100;
-    const centerY = item.y * rect.height / 100;
+    const hostRect = host.getBoundingClientRect();
+    const image = host.querySelector('.site-sticker[data-placement-id="' + CSS.escape(item.id) + '"]');
+    if (!hostRect.width || !hostRect.height || !image) return;
+    const imageRect = image.getBoundingClientRect();
+    const centerX = imageRect.left + imageRect.width / 2 - hostRect.left;
+    const centerY = imageRect.top + imageRect.height / 2 - hostRect.top;
+    const radius = image.offsetWidth / 2;
     const angle = item.rotation * Math.PI / 180;
-    handle.style.left = (centerX + radius * Math.cos(angle)) / rect.width * 100 + "%";
-    handle.style.top = (centerY + radius * Math.sin(angle)) / rect.height * 100 + "%";
+    handle.style.left = (centerX + radius * Math.cos(angle)) / hostRect.width * 100 + "%";
+    handle.style.top = (centerY + radius * Math.sin(angle)) / hostRect.height * 100 + "%";
   }
 
   function beginRotate(event, item, image, handle, host) {
@@ -341,9 +373,9 @@
     event.preventDefault();
     event.stopPropagation();
     selectPlacement(item);
-    const rect = host.getBoundingClientRect();
-    const centerX = rect.left + item.x * rect.width / 100;
-    const centerY = rect.top + item.y * rect.height / 100;
+    const imageRect = image.getBoundingClientRect();
+    const centerX = imageRect.left + imageRect.width / 2;
+    const centerY = imageRect.top + imageRect.height / 2;
     const startAngle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
     const startRotation = item.rotation;
     const move = (nextEvent) => {
@@ -385,12 +417,19 @@
     const move = (nextEvent) => {
       if (!rect.width || !rect.height) return;
       const nextX = Math.max(0, Math.min(100, (nextEvent.clientX - rect.left) / rect.width * 100));
-      const nextY = Math.max(0, Math.min(100, (nextEvent.clientY - rect.top) / rect.height * 100));
+      let nextY;
+      if (isHomeHeroPlacement(item)) {
+        const hero = document.querySelector("#homeView .hero-grid");
+        const heroRect = hero?.getBoundingClientRect();
+        if (!heroRect?.height) return;
+        nextY = Math.max(0, Math.min(30, (nextEvent.clientY - heroRect.top) / heroRect.height * 30));
+      } else {
+        nextY = Math.max(0, Math.min(100, (nextEvent.clientY - rect.top) / rect.height * 100));
+      }
       moved ||= Math.abs(nextX - item.x) > 0.02 || Math.abs(nextY - item.y) > 0.02;
       item.x = nextX;
       item.y = nextY;
-      image.style.left = item.x + "%";
-      image.style.top = item.y + "%";
+      applyPlacementGeometry(image, item, host);
       const handle = host.querySelector(".site-sticker-rotate");
       if (handle) positionRotateHandle(handle, item, host);
     };
@@ -567,6 +606,8 @@
     subtree: true, childList: true, attributes: true,
     attributeFilter: ["hidden", "data-person-id"]
   });
+
+  window.addEventListener("resize", () => requestAnimationFrame(renderDecorations), { passive: true });
 
   init().catch(() => {
     if (editorMode) location.replace("/editor");
