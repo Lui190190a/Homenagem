@@ -110,6 +110,19 @@
           image.addEventListener("click", (event) => { event.stopPropagation(); selectPlacement(item); });
         }
         host.append(image);
+        if (editorAuthenticated && item.id === selectedId) {
+          const rotateHandle = document.createElement("button");
+          rotateHandle.type = "button";
+          rotateHandle.className = "site-sticker-rotate";
+          rotateHandle.textContent = "↻";
+          rotateHandle.setAttribute("aria-label", "Arraste para girar a figurinha");
+          rotateHandle.title = "Arraste para girar";
+          rotateHandle.style.zIndex = String((item.layer === "behind" ? 1 : 10) + item.zIndex + 100);
+          positionRotateHandle(rotateHandle, item, host);
+          rotateHandle.addEventListener("pointerdown", (event) => beginRotate(event, item, image, rotateHandle, host));
+          rotateHandle.addEventListener("click", (event) => event.stopPropagation());
+          host.append(rotateHandle);
+        }
       }
 
     }
@@ -294,6 +307,54 @@
     selectedId = item.id;
     renderDecorations();
     savePlacement(item, true);
+  }
+
+  function positionRotateHandle(handle, item, host) {
+    const rect = host.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const radius = item.width * rect.width / 200;
+    const centerX = item.x * rect.width / 100;
+    const centerY = item.y * rect.height / 100;
+    const angle = item.rotation * Math.PI / 180;
+    handle.style.left = (centerX + radius * Math.cos(angle)) / rect.width * 100 + "%";
+    handle.style.top = (centerY + radius * Math.sin(angle)) / rect.height * 100 + "%";
+  }
+
+  function beginRotate(event, item, image, handle, host) {
+    if (!editorAuthenticated || !event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    selectPlacement(item);
+    const rect = host.getBoundingClientRect();
+    const centerX = rect.left + item.x * rect.width / 100;
+    const centerY = rect.top + item.y * rect.height / 100;
+    const startAngle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
+    const startRotation = item.rotation;
+    const move = (nextEvent) => {
+      let delta = Math.atan2(nextEvent.clientY - centerY, nextEvent.clientX - centerX) - startAngle;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      item.rotation = Math.max(-180, Math.min(180, startRotation + delta * 180 / Math.PI));
+      currentRotation = item.rotation;
+      image.style.transform = "translate(-50%,-50%) rotate(" + item.rotation + "deg)";
+      positionRotateHandle(handle, item, host);
+      const field = document.querySelector("#editorRotation");
+      if (field) field.value = String(Math.round(currentRotation));
+      const label = document.querySelector("#editorRotationText");
+      if (label) label.textContent = Math.round(currentRotation) + "°";
+    };
+    const finish = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", finish);
+      handle.removeEventListener("pointercancel", finish);
+      item.rotation = Math.round(item.rotation);
+      currentRotation = item.rotation;
+      scheduleSave(item);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", finish, { once: true });
+    handle.addEventListener("pointercancel", finish, { once: true });
+    handle.setPointerCapture(event.pointerId);
   }
 
   function beginMove(event, item) {
