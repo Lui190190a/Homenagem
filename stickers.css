@@ -5,4 +5,5 @@
     .cut-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0 4px}.cut-tools button{padding:8px}.cut-tools .is-selected{border-color:var(--lime);background:#334238;color:var(--text)}.history-button{width:34px;padding-inline:0;font-size:18px;line-height:1}.history-button:disabled{opacity:.38;cursor:default}.canvas-shell canvas{transform-origin:0 0;transition:transform .12s ease-out}.canvas-shell.is-panning canvas{transition:none}.prop-section .wide{margin-top:10px}.stage-actions{flex-wrap:wrap;justify-content:flex-end}
     .cut-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.footer-note{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.footer-note span:last-child{color:var(--lime)}.layer-item{color:var(--text);font:inherit;text-align:left;width:100%}
     @media(max-width:650px){.footer-note{display:grid;gap:5px}.stage-actions{gap:4px}.stage-actions button{padding:6px 7px;font-size:10px}.history-button{width:28px;padding:5px!important;font-size:15px!important}}
+    .upload-box{display:flex;align-items:center;gap:10px;text-align:left}.upload-copy{min-width:0;flex:1}.upload-box strong{margin:0}
 
