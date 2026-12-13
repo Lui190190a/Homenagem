@@ -17,6 +17,7 @@
   let currentPerson = null;
   let currentLayer = "front";
   let currentWidth = 24;
+  let currentRotation = 0;
   let placementArmed = false;
   let saveTimer = null;
 
@@ -133,7 +134,8 @@
       + '<label>Pessoa<select id="editorPerson"></select></label>'
       + '<label>Figurinha salva<select id="editorAsset"></select></label>'
       + '<label>Camada<select id="editorLayer"><option value="front">Na frente do conteúdo</option><option value="behind">Atrás do conteúdo</option></select></label>'
-      + '<label class="editor-size">Tamanho <span id="editorWidthText">24%</span><input id="editorWidth" type="range" min="2" max="80" value="24"></label></div>'
+      + '<label class="editor-size">Tamanho <span id="editorWidthText">24%</span><input id="editorWidth" type="range" min="2" max="80" value="24"></label>'
+      + '<label class="editor-size">Rotação <span id="editorRotationText">0°</span><input id="editorRotation" type="range" min="-180" max="180" step="1" value="0"></label></div>'
       + '<div class="editor-actions"><label class="editor-upload">Adicionar PNG<input id="editorFile" type="file" accept="image/png"></label>'
       + '<button type="button" id="editorPlace">Colar no local</button><button type="button" id="editorDelete" disabled>Remover selecionada</button><span id="editorStatus" role="status"></span></div>';
     document.body.append(dock);
@@ -157,6 +159,12 @@
       const item = placements.find((entry) => entry.id === selectedId);
       if (item) { item.width = currentWidth; renderDecorations(); scheduleSave(item); }
     };
+    document.querySelector("#editorRotation").oninput = () => {
+      currentRotation = Number(document.querySelector("#editorRotation").value);
+      document.querySelector("#editorRotationText").textContent = currentRotation + "°";
+      const item = placements.find((entry) => entry.id === selectedId);
+      if (item) { item.rotation = currentRotation; renderDecorations(); scheduleSave(item); }
+    };
     document.querySelector("#editorPlace").onclick = placeAsset;
     document.querySelector("#editorDelete").onclick = removePlacement;
     document.querySelector("#editorFile").onchange = uploadAsset;
@@ -177,6 +185,9 @@
     const widthField = document.querySelector("#editorWidth");
     widthField.value = currentWidth;
     document.querySelector("#editorWidthText").textContent = currentWidth + "%";
+    const rotationField = document.querySelector("#editorRotation");
+    rotationField.value = currentRotation;
+    document.querySelector("#editorRotationText").textContent = currentRotation + "°";
     const assetField = document.querySelector("#editorAsset");
     assetField.replaceChildren(...assets.map((asset) => {
       const option = document.createElement("option");
@@ -189,9 +200,12 @@
     if (selected) {
       currentLayer = selected.layer;
       currentWidth = selected.width;
+      currentRotation = selected.rotation;
       layerField.value = currentLayer;
       widthField.value = currentWidth;
+      rotationField.value = currentRotation;
       document.querySelector("#editorWidthText").textContent = currentWidth + "%";
+      document.querySelector("#editorRotationText").textContent = currentRotation + "°";
     }
   }
 
@@ -223,6 +237,7 @@
     selectedId = item.id;
     currentLayer = item.layer;
     currentWidth = item.width;
+    currentRotation = item.rotation;
     document.querySelectorAll(".site-sticker.is-selected").forEach((image) => image.classList.remove("is-selected"));
     document.querySelector('.site-sticker[data-placement-id="' + CSS.escape(item.id) + '"]')?.classList.add("is-selected");
     syncDock();
@@ -261,7 +276,7 @@
       personId: currentType === "home" ? null : currentPerson,
       layer: currentLayer, x: (event.clientX - rect.left) / rect.width * 100,
       y: (event.clientY - rect.top) / rect.height * 100,
-      width: currentWidth, rotation: 0, zIndex: placements.length
+      width: currentWidth, rotation: currentRotation, zIndex: placements.length
     };
     placements.push(item);
     selectedId = item.id;
