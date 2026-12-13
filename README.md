@@ -84,3 +84,9 @@ Na página das cartas e no mural, quem quiser pode aparecer para os outros: na p
 - Para cair no mesmo lugar em telas de tamanhos diferentes, o cursor é enviado em relação à parte da página (`data-cursor-anchor`, ou o cartão `data-person-id`) em que está.
 - No celular (toque) não há cursor para enviar; ainda assim dá para ver o dos outros.
 - `realtime.js` cria uma única conexão Supabase por aba, usada por chat, mural e cursores.
+
+## Figurinhas do site: notas de manutenção
+- `GET /api/decorations` (público) devolve só as posições, com cache curto na borda (20 s). A lista de figurinhas guardadas vem de `GET /api/decorations?editor=1`, só com a sessão do editor e sem cache.
+- O editor refaz as imagens apenas quando algo muda nelas; mensagens de chat, cursores e avisos não mexem nas figurinhas.
+- A ordem de empilhamento de cada figurinha é a seguinte no mesmo alvo e camada, limitada a 20 (limite da API).
+- A API confere se a figurinha, a pessoa e o arquivo no Storage existem antes de salvar.

@@ -38,18 +38,43 @@ function publicUrl(path) {
   return base + "/storage/v1/object/public/site-stickers/" + encodedPath;
 }
 
+function encodeValue(value) { return encodeURIComponent(String(value)); }
+
+/** A pessoa precisa existir (cartas publicadas) para receber figurinha no envelope, portão ou carta. */
+async function personExists(personId) {
+  const rows = await supabaseRequest("cards?select=id&id=eq." + encodeValue(personId) + "&limit=1");
+  return Array.isArray(rows) && rows.length === 1;
+}
+
+async function assetExists(assetId) {
+  const rows = await supabaseRequest("site_sticker_assets?select=id&id=eq." + encodeValue(assetId) + "&limit=1");
+  return Array.isArray(rows) && rows.length === 1;
+}
+
+/** O arquivo precisa ter chegado ao Storage antes de a figurinha ser registrada. */
+async function fileUploaded(path) {
+  try {
+    const result = await fetch(publicUrl(path), { method: "HEAD", signal: AbortSignal.timeout(6000) });
+    return result.ok;
+  } catch (error) { return false; }
+}
+
 module.exports = async function handler(request, response) {
   response.setHeader("Cache-Control", "no-store");
 
   if (request.method === "GET") {
     try {
+      // O público só precisa das posições (com cache curto na borda). A lista de figurinhas guardadas
+      // é do editor e vem por outro endereço (?editor=1), que nunca fica em cache.
+      const editorView = new URL(request.url, "http://x").searchParams.get("editor") === "1" && hasEditorSession(request);
+      response.setHeader("Cache-Control", editorView ? "no-store" : "public, max-age=0, s-maxage=20, stale-while-revalidate=120");
       const [assets, placements] = await Promise.all([
         supabaseRequest("site_sticker_assets?select=id,name,object_path,created_at&order=created_at.desc"),
         supabaseRequest("site_sticker_placements?select=id,asset_id,target_type,person_id,layer,x,y,width,rotation,z_index&order=z_index.asc,created_at.asc")
       ]);
       const assetMap = new Map(assets.map((asset) => [asset.id, asset]));
       return response.status(200).json({
-        assets: assets.map((asset) => ({ id: asset.id, name: asset.name, url: publicUrl(asset.object_path) })),
+        assets: editorView ? assets.map((asset) => ({ id: asset.id, name: asset.name, url: publicUrl(asset.object_path) })) : [],
         placements: placements.map((placement) => {
           const asset = assetMap.get(placement.asset_id);
           return asset ? {
@@ -88,6 +113,7 @@ module.exports = async function handler(request, response) {
         || !/^assets\/[0-9a-f-]{36}\.png$/i.test(input.path)) {
         return response.status(400).json({ error: "Figurinha inválida." });
       }
+      if (!await fileUploaded(input.path)) return response.status(400).json({ error: "O arquivo da figurinha não chegou ao armazenamento." });
       const rows = await supabaseRequest("site_sticker_assets", {
         method: "POST",
         headers: { Prefer: "return=representation" },
@@ -103,6 +129,8 @@ module.exports = async function handler(request, response) {
       if (!validId(input.assetId) || !validPlacement(input)) {
         return response.status(400).json({ error: "Posição inválida." });
       }
+      if (!await assetExists(input.assetId)) return response.status(400).json({ error: "Essa figurinha não existe mais." });
+      if (input.personId && !await personExists(input.personId)) return response.status(400).json({ error: "Essa pessoa não existe." });
       const rows = await supabaseRequest("site_sticker_placements", {
         method: "POST",
         headers: { Prefer: "return=representation" },
@@ -125,7 +153,8 @@ module.exports = async function handler(request, response) {
       if (!validId(input.id) || !validPlacement(input)) {
         return response.status(400).json({ error: "Posição inválida." });
       }
-      await supabaseRequest("site_sticker_placements?id=eq." + encodeURIComponent(input.id), {
+      if (input.personId && !await personExists(input.personId)) return response.status(400).json({ error: "Essa pessoa não existe." });
+      const updated = await supabaseRequest("site_sticker_placements?id=eq." + encodeURIComponent(input.id), {
         method: "PATCH",
         headers: { Prefer: "return=representation" },
         body: JSON.stringify({
@@ -134,6 +163,7 @@ module.exports = async function handler(request, response) {
           width: input.width, rotation: input.rotation, z_index: input.zIndex
         })
       });
+      if (!Array.isArray(updated) || !updated.length) return response.status(404).json({ error: "Essa figurinha não está mais no site." });
       return response.status(200).json({ saved: true });
     }
 

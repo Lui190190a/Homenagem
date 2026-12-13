@@ -64,9 +64,8 @@
 
   function allTargets() {
     const result = [{ type: "home", personId: null, target: views.home }];
-    for (const person of people) {
-      const card = document.querySelector('.person-card.envelope[data-person-id="' + CSS.escape(person.id) + '"]');
-      if (card) result.push({ type: "envelope", personId: person.id, target: card });
+    for (const card of document.querySelectorAll(".person-card.envelope[data-person-id]")) {
+      result.push({ type: "envelope", personId: card.dataset.personId, target: card });
     }
     const gatePerson = views.gate.dataset.personId;
     const gateSheet = document.querySelector("#gateContent .gate-sheet");
@@ -116,14 +115,32 @@
         targetMap.set(key + ":" + layer, host);
       }
     }
+    const byHost = new Map();
+    for (const item of placements) {
+      const hostKey = keyFor(item.targetType, item.personId) + ":" + item.layer;
+      if (!byHost.has(hostKey)) byHost.set(hostKey, []);
+      byHost.get(hostKey).push(item);
+    }
     for (const [key, host] of targetMap) {
+      const items = byHost.get(key) || [];
+      // Se nada mudou nesta camada, só reposiciona (tamanho de tela) em vez de recriar as imagens.
+      const signature = items.map((item) => [item.id, item.url, item.x, item.y, item.width, item.rotation, item.zIndex, item.layer, item.id === selectedId].join("|")).join(";") + (editorAuthenticated ? "#e" : "");
+      if (host.dataset.signature === signature && host.childElementCount === items.length + (items.some((item) => item.id === selectedId) && editorAuthenticated ? 1 : 0)) {
+        for (const image of host.querySelectorAll(".site-sticker")) {
+          const item = items.find((entry) => entry.id === image.dataset.placementId);
+          if (item) applyPlacementGeometry(image, item, host);
+        }
+        const handle = host.querySelector(".site-sticker-rotate");
+        const selected = handle && items.find((entry) => entry.id === selectedId);
+        if (selected) positionRotateHandle(handle, selected, host);
+        continue;
+      }
+      host.dataset.signature = signature;
       host.replaceChildren();
-      const splitAt = key.lastIndexOf(":");
-      const targetKey = key.slice(0, splitAt);
-      const layer = key.slice(splitAt + 1);
-      for (const item of placements.filter((entry) => keyFor(entry.targetType, entry.personId) === targetKey && entry.layer === layer)) {
+      for (const item of items) {
         const image = document.createElement("img");
         image.className = "site-sticker" + (item.id === selectedId ? " is-selected" : "");
+        image.decoding = "async";
         image.src = item.url;
         image.alt = "";
         image.draggable = false;
@@ -169,9 +186,11 @@
     if (handle) positionRotateHandle(handle, item, image.parentElement);
   }
 
+  const decorationsUrl = () => (editorMode ? "/api/decorations?editor=1" : "/api/decorations");
+
   async function loadDecorations() {
     try {
-      const response = await fetch("/api/decorations", { headers: { Accept: "application/json" } });
+      const response = await fetch(decorationsUrl(), { headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error("Não foi possível carregar as figurinhas.");
       const data = await response.json();
       assets = Array.isArray(data.assets) ? data.assets : [];
@@ -249,12 +268,18 @@
     rotationField.value = currentRotation;
     document.querySelector("#editorRotationText").textContent = currentRotation + "°";
     const assetField = document.querySelector("#editorAsset");
-    assetField.replaceChildren(...assets.map((asset) => {
-      const option = document.createElement("option");
-      option.value = asset.id;
-      option.textContent = asset.name;
-      return option;
-    }));
+    const assetSignature = assets.map((asset) => asset.id + ":" + asset.name).join("|");
+    if (assetField.dataset.signature !== assetSignature) {
+      const chosen = assetField.value;
+      assetField.replaceChildren(...assets.map((asset) => {
+        const option = document.createElement("option");
+        option.value = asset.id;
+        option.textContent = asset.name;
+        return option;
+      }));
+      assetField.dataset.signature = assetSignature;
+      if (chosen && assets.some((asset) => asset.id === chosen)) assetField.value = chosen;
+    }
     document.querySelector("#editorDelete").disabled = !selectedId;
     const selected = placements.find((item) => item.id === selectedId);
     if (selected) {
@@ -347,12 +372,18 @@
         ? Math.max(0, Math.min(30, (event.clientY - (document.querySelector("#homeView .hero-grid")?.getBoundingClientRect().top ?? rect.top))
           / (document.querySelector("#homeView .hero-grid")?.getBoundingClientRect().height || rect.height) * 30))
         : (event.clientY - rect.top) / rect.height * 100,
-      width: currentWidth, rotation: currentRotation, zIndex: placements.length
+      width: currentWidth, rotation: currentRotation, zIndex: nextZIndex(currentType, currentType === "home" ? null : currentPerson, currentLayer)
     };
     placements.push(item);
     selectedId = item.id;
     renderDecorations();
     savePlacement(item, true);
+  }
+
+  /** Próxima posição de empilhamento no mesmo alvo e camada (a API aceita de -20 a 20). */
+  function nextZIndex(type, personId, layer) {
+    const same = placements.filter((entry) => entry.targetType === type && entry.personId === personId && entry.layer === layer);
+    return Math.min(20, same.reduce((top, entry) => Math.max(top, entry.zIndex + 1), 0));
   }
 
   function positionRotateHandle(handle, item, host) {
@@ -446,7 +477,8 @@
   }
 
   function scheduleSave(item) {
-    if (!item || item.id.startsWith("pending-")) return;
+    if (!item) return;
+    if (item.id.startsWith("pending-")) { item.dirty = true; return; }
     clearTimeout(saveTimers.get(item.id));
     setStatus("Salvando…");
     saveTimers.set(item.id, setTimeout(() => {
@@ -473,8 +505,10 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Não foi possível salvar.");
       if (isNew) item.id = data.id;
+      if (isNew && selectedId && selectedId.startsWith("pending-") && placements.includes(item)) selectedId = item.id;
       setStatus("Salvo");
       renderDecorations();
+      if (isNew && item.dirty) { item.dirty = false; scheduleSave(item); }
     } catch (error) {
       if (isNew) placements = placements.filter((entry) => entry !== item);
       setStatus(error.message);
@@ -576,14 +610,7 @@
   }
 
   async function init() {
-    const [cardsResponse, decorationResponse] = await Promise.all([
-      fetch("/api/cards", { headers: { Accept: "application/json" } }),
-      fetch("/api/decorations", { headers: { Accept: "application/json" } })
-    ]);
-    if (cardsResponse.ok) {
-      const cards = await cardsResponse.json();
-      people = Array.isArray(cards.people) ? cards.people : [];
-    }
+    const decorationResponse = await fetch(decorationsUrl(), { headers: { Accept: "application/json" } });
     if (decorationResponse.ok) {
       const data = await decorationResponse.json();
       assets = data.assets || [];
@@ -598,16 +625,22 @@
     renderDecorations();
   }
 
+  // Só interessa o que muda onde as figurinhas ficam: as vistas, os cartões, o portão e a carta.
+  // (Mensagens do chat, cursores e avisos não devem refazer as imagens.)
+  let renderQueued = false;
+  const queueRender = () => {
+    if (renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => { renderQueued = false; renderDecorations(); });
+  };
+  const watched = ["#peopleGrid", "#gateContent", "#notebookPaper"].map((selector) => document.querySelector(selector)).filter(Boolean);
   const observer = new MutationObserver((records) => {
-    const relevant = records.some((record) => !record.target.closest?.(".site-sticker-host, #siteEditorDock"));
-    if (relevant) requestAnimationFrame(renderDecorations);
+    if (records.some((record) => !record.target.closest?.(".site-sticker-host, #siteEditorDock"))) queueRender();
   });
-  observer.observe(document.body, {
-    subtree: true, childList: true, attributes: true,
-    attributeFilter: ["hidden", "data-person-id"]
-  });
+  for (const view of Object.values(views)) observer.observe(view, { attributes: true, attributeFilter: ["hidden", "data-person-id"] });
+  for (const node of watched) observer.observe(node, { childList: true });
 
-  window.addEventListener("resize", () => requestAnimationFrame(renderDecorations), { passive: true });
+  window.addEventListener("resize", queueRender, { passive: true });
 
   init().catch(() => {
     if (editorMode) location.replace("/editor");
