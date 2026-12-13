@@ -19,7 +19,7 @@
   let currentWidth = 24;
   let currentRotation = 0;
   let placementArmed = false;
-  let saveTimer = null;
+  const saveTimers = new Map();
 
   const keyFor = (type, personId) => type + ":" + (personId || "");
   const safe = (value) => String(value).replace(/[&<>"']/g, (c) => ({
@@ -111,22 +111,35 @@
         }
         host.append(image);
         if (editorAuthenticated && item.id === selectedId) {
-          const rotateHandle = document.createElement("button");
-          rotateHandle.type = "button";
-          rotateHandle.className = "site-sticker-rotate";
-          rotateHandle.textContent = "↻";
-          rotateHandle.setAttribute("aria-label", "Arraste para girar a figurinha");
-          rotateHandle.title = "Arraste para girar";
-          rotateHandle.style.zIndex = String((item.layer === "behind" ? 1 : 10) + item.zIndex + 100);
-          positionRotateHandle(rotateHandle, item, host);
-          rotateHandle.addEventListener("pointerdown", (event) => beginRotate(event, item, image, rotateHandle, host));
-          rotateHandle.addEventListener("click", (event) => event.stopPropagation());
-          host.append(rotateHandle);
+          host.append(createRotateHandle(item, image, host));
         }
       }
 
     }
     if (editorAuthenticated) syncDock();
+  }
+
+  function createRotateHandle(item, image, host) {
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "site-sticker-rotate";
+    handle.textContent = "↻";
+    handle.setAttribute("aria-label", "Arraste para girar a figurinha");
+    handle.title = "Arraste para girar";
+    handle.style.zIndex = String((item.layer === "behind" ? 1 : 10) + item.zIndex + 100);
+    positionRotateHandle(handle, item, host);
+    handle.addEventListener("pointerdown", (event) => beginRotate(event, item, image, handle, host));
+    handle.addEventListener("click", (event) => event.stopPropagation());
+    return handle;
+  }
+
+  function updatePlacementVisual(item) {
+    const image = document.querySelector('.site-sticker[data-placement-id="' + CSS.escape(item.id) + '"]');
+    if (!image) return;
+    image.style.width = item.width + "%";
+    image.style.transform = "translate(-50%,-50%) rotate(" + item.rotation + "deg)";
+    const handle = image.parentElement.querySelector(".site-sticker-rotate");
+    if (handle) positionRotateHandle(handle, item, image.parentElement);
   }
 
   async function loadDecorations() {
@@ -177,13 +190,13 @@
       currentWidth = Number(document.querySelector("#editorWidth").value);
       document.querySelector("#editorWidthText").textContent = currentWidth + "%";
       const item = placements.find((entry) => entry.id === selectedId);
-      if (item) { item.width = currentWidth; renderDecorations(); scheduleSave(item); }
+      if (item) { item.width = currentWidth; updatePlacementVisual(item); scheduleSave(item); }
     };
     document.querySelector("#editorRotation").oninput = () => {
       currentRotation = Number(document.querySelector("#editorRotation").value);
       document.querySelector("#editorRotationText").textContent = currentRotation + "°";
       const item = placements.find((entry) => entry.id === selectedId);
-      if (item) { item.rotation = currentRotation; renderDecorations(); scheduleSave(item); }
+      if (item) { item.rotation = currentRotation; updatePlacementVisual(item); scheduleSave(item); }
     };
     document.querySelector("#editorPlace").onclick = placeAsset;
     document.querySelector("#editorDelete").onclick = removePlacement;
@@ -259,7 +272,10 @@
     currentWidth = item.width;
     currentRotation = item.rotation;
     document.querySelectorAll(".site-sticker.is-selected").forEach((image) => image.classList.remove("is-selected"));
-    document.querySelector('.site-sticker[data-placement-id="' + CSS.escape(item.id) + '"]')?.classList.add("is-selected");
+    document.querySelectorAll(".site-sticker-rotate").forEach((handle) => handle.remove());
+    const image = document.querySelector('.site-sticker[data-placement-id="' + CSS.escape(item.id) + '"]');
+    image?.classList.add("is-selected");
+    if (image) image.parentElement.append(createRotateHandle(item, image, image.parentElement));
     syncDock();
   }
 
@@ -365,18 +381,24 @@
     const image = event.currentTarget;
     const host = image.parentElement;
     const rect = host.getBoundingClientRect();
+    let moved = false;
     const move = (nextEvent) => {
       if (!rect.width || !rect.height) return;
-      item.x = Math.max(0, Math.min(100, (nextEvent.clientX - rect.left) / rect.width * 100));
-      item.y = Math.max(0, Math.min(100, (nextEvent.clientY - rect.top) / rect.height * 100));
+      const nextX = Math.max(0, Math.min(100, (nextEvent.clientX - rect.left) / rect.width * 100));
+      const nextY = Math.max(0, Math.min(100, (nextEvent.clientY - rect.top) / rect.height * 100));
+      moved ||= Math.abs(nextX - item.x) > 0.02 || Math.abs(nextY - item.y) > 0.02;
+      item.x = nextX;
+      item.y = nextY;
       image.style.left = item.x + "%";
       image.style.top = item.y + "%";
+      const handle = host.querySelector(".site-sticker-rotate");
+      if (handle) positionRotateHandle(handle, item, host);
     };
     const finish = () => {
       image.removeEventListener("pointermove", move);
       image.removeEventListener("pointerup", finish);
       image.removeEventListener("pointercancel", finish);
-      scheduleSave(item);
+      if (moved) scheduleSave(item);
     };
     image.addEventListener("pointermove", move);
     image.addEventListener("pointerup", finish, { once: true });
@@ -386,9 +408,12 @@
 
   function scheduleSave(item) {
     if (!item || item.id.startsWith("pending-")) return;
-    clearTimeout(saveTimer);
+    clearTimeout(saveTimers.get(item.id));
     setStatus("Salvando…");
-    saveTimer = setTimeout(() => savePlacement(item), 350);
+    saveTimers.set(item.id, setTimeout(() => {
+      saveTimers.delete(item.id);
+      savePlacement(item);
+    }, 350));
   }
 
   async function savePlacement(item, isNew) {
@@ -421,6 +446,8 @@
   async function removePlacement() {
     const item = placements.find((entry) => entry.id === selectedId);
     if (!item || item.id.startsWith("pending-")) return;
+    clearTimeout(saveTimers.get(item.id));
+    saveTimers.delete(item.id);
     try {
       const response = await fetch("/api/decorations", {
         method: "DELETE", headers: { "Content-Type": "application/json" },
