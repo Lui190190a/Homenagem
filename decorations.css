@@ -19,7 +19,7 @@
 .gate-sheet > :is(.gate-theme, h2, .memory-form),
 .notebook-paper > .paper-content { position: relative; z-index: 2; }
 
-.is-site-editor .site-sticker-host.is-editing { pointer-events: auto; }
+.is-site-editor .site-sticker-host.is-editing { pointer-events: none; }
 .is-site-editor .site-sticker-host.is-editing .site-sticker { cursor: grab; touch-action: none; }
 .is-site-editor .site-sticker-host.is-editing .site-sticker:active { cursor: grabbing; }
 .is-site-editor .site-sticker.is-selected {
