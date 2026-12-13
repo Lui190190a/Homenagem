@@ -7,6 +7,11 @@ module.exports = async function handler(request, response) {
     response.setHeader("Allow", "POST");
     return response.status(405).json({ error: "Método não permitido." });
   }
+  const origin = request.headers.origin;
+  if (!origin || !request.headers.host) return response.status(403).json({ error: "Origem inválida." });
+  try {
+    if (new URL(origin).host !== request.headers.host) return response.status(403).json({ error: "Origem inválida." });
+  } catch { return response.status(403).json({ error: "Origem inválida." }); }
   if (!hasEditorSession(request)) return response.status(401).json({ error: "Entre na área de edição." });
 
   const { name, type } = request.body || {};
