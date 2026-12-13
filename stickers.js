@@ -155,7 +155,6 @@
     $('brushSize').value = item.brushSize;
     $('brushValue').textContent = `${item.brushSize} px`;
     $('toleranceValue').textContent = $('tolerance').value;
-    $('softValue').textContent = $('softEdge').value;
   }
 
   function outlineCanvas(item, width, height, thickness = item.outline) {
@@ -313,8 +312,6 @@
     const data = pixels.data;
     const [red, green, blue] = item.bgColor;
     const tolerance = Number($('tolerance').value);
-    const softness = Number($('softEdge').value);
-    const limit = Math.min(tolerance + softness, 180);
     const visited = new Uint8Array(width * height);
     const stack = [];
 
@@ -328,11 +325,8 @@
       const offset = index * 4;
       if (!data[offset + 3]) continue;
       const distance = Math.hypot(data[offset] - red, data[offset + 1] - green, data[offset + 2] - blue);
-      if (distance > limit * 1.732) continue;
-      const alpha = distance <= tolerance * 1.732
-        ? 0
-        : Math.round((255 * (distance - tolerance * 1.732)) / Math.max(1, (limit - tolerance) * 1.732));
-      data[offset + 3] = Math.min(data[offset + 3], alpha);
+      if (distance > tolerance * 1.732) continue;
+      data[offset + 3] = 0;
       const x = index % width;
       const y = (index / width) | 0;
       if (x > 0) stack.push(index - 1);
@@ -531,11 +525,6 @@
   };
 
   $('tolerance').oninput = () => {
-    syncControls();
-    clearTimeout(backgroundTimer);
-    backgroundTimer = setTimeout(() => { if (current()?.bgColor) removeConnectedBackground(current()); }, 100);
-  };
-  $('softEdge').oninput = () => {
     syncControls();
     clearTimeout(backgroundTimer);
     backgroundTimer = setTimeout(() => { if (current()?.bgColor) removeConnectedBackground(current()); }, 100);
