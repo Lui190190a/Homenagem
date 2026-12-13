@@ -32,15 +32,19 @@
     return null;
   }
 
-  function ensureHost(target, key) {
-    let host = [...target.children].find((node) => node.classList?.contains("site-sticker-host") && node.dataset.key === key);
+  function ensureHost(target, key, layer) {
+    const hostKey = key + ":" + layer;
+    let host = [...target.children].find((node) => node.classList?.contains("site-sticker-host") && node.dataset.key === hostKey);
     if (!host) {
       host = document.createElement("div");
       host.className = "site-sticker-host";
-      host.dataset.key = key;
+      host.dataset.key = hostKey;
+      host.dataset.targetKey = key;
+      host.dataset.layer = layer;
       host.setAttribute("aria-hidden", "true");
       target.prepend(host);
     }
+    host.style.zIndex = layer === "behind" ? "0" : "10";
     return host;
   }
 
@@ -63,13 +67,18 @@
     const targetMap = new Map();
     for (const entry of allTargets()) {
       const key = keyFor(entry.type, entry.personId);
-      const host = ensureHost(entry.target, key);
-      host.classList.toggle("is-editing", editorAuthenticated);
-      targetMap.set(key, host);
+      for (const layer of ["behind", "front"]) {
+        const host = ensureHost(entry.target, key, layer);
+        host.classList.toggle("is-editing", editorAuthenticated);
+        targetMap.set(key + ":" + layer, host);
+      }
     }
     for (const [key, host] of targetMap) {
       host.replaceChildren();
-      for (const item of placements.filter((entry) => keyFor(entry.targetType, entry.personId) === key)) {
+      const splitAt = key.lastIndexOf(":");
+      const targetKey = key.slice(0, splitAt);
+      const layer = key.slice(splitAt + 1);
+      for (const item of placements.filter((entry) => keyFor(entry.targetType, entry.personId) === targetKey && entry.layer === layer)) {
         const image = document.createElement("img");
         image.className = "site-sticker" + (item.id === selectedId ? " is-selected" : "");
         image.src = item.url;
@@ -89,7 +98,7 @@
         host.append(image);
       }
       if (editorAuthenticated) {
-        host.addEventListener("pointerdown", beginPlace, { once: true });
+        host.onpointerdown = beginPlace;
       }
     }
     if (editorAuthenticated) syncDock();
@@ -192,7 +201,8 @@
       const response = await fetch("/api/cards", { headers: { Accept: "application/json" } });
       const data = await response.json();
       people = Array.isArray(data.people) ? data.people : [];
-      fillPeople();
+      installDock();
+      syncDock();
       renderDecorations();
     } catch { setStatus("As pessoas não puderam ser carregadas."); }
   }
@@ -223,7 +233,7 @@
     const assetId = document.querySelector("#editorAsset")?.value;
     if (!assetId) return setStatus("Adicione ou escolha uma figurinha primeiro.");
     const host = event.currentTarget;
-    if (host.dataset.key !== currentTargetKey()) return;
+    if (host.dataset.targetKey !== currentTargetKey() || host.dataset.layer !== currentLayer) return;
     const rect = host.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const item = {
