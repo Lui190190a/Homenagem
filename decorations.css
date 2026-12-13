@@ -26,6 +26,25 @@
   outline: 2px dashed var(--caneta, #4a3aa7);
   outline-offset: 4px;
 }
+.site-sticker-rotate {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0 !important;
+  color: #fff !important;
+  background: #5143a7 !important;
+  border: 2px solid #fff !important;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px #17122588 !important;
+  font: 700 21px/1 system-ui, sans-serif !important;
+  cursor: grab;
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+}
+.site-sticker-rotate:active { cursor: grabbing; }
 
 #siteEditorDock {
   position: fixed;
