@@ -1,0 +1,434 @@
+(() => {
+  const views = {
+    home: document.querySelector("#homeView"),
+    gate: document.querySelector("#gateView"),
+    letter: document.querySelector("#letterView")
+  };
+  if (!views.home || !views.gate || !views.letter) return;
+
+  const params = new URLSearchParams(location.search);
+  let editorMode = params.get("editor") === "1";
+  let editorAuthenticated = false;
+  let people = [];
+  let assets = [];
+  let placements = [];
+  let selectedId = null;
+  let currentType = "home";
+  let currentPerson = null;
+  let currentLayer = "front";
+  let currentWidth = 24;
+  let saveTimer = null;
+
+  const keyFor = (type, personId) => type + ":" + (personId || "");
+  const safe = (value) => String(value).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+
+  function visibleTarget(type, personId) {
+    if (type === "home") return views.home;
+    if (type === "envelope") return document.querySelector('.person-card.envelope[data-person-id="' + CSS.escape(personId || "") + '"]');
+    if (type === "gate") return views.gate.dataset.personId === personId ? document.querySelector("#gateContent .gate-sheet") : null;
+    if (type === "letter") return views.letter.dataset.personId === personId ? document.querySelector("#notebookPaper") : null;
+    return null;
+  }
+
+  function ensureHost(target, key) {
+    let host = [...target.children].find((node) => node.classList?.contains("site-sticker-host") && node.dataset.key === key);
+    if (!host) {
+      host = document.createElement("div");
+      host.className = "site-sticker-host";
+      host.dataset.key = key;
+      host.setAttribute("aria-hidden", "true");
+      target.prepend(host);
+    }
+    return host;
+  }
+
+  function allTargets() {
+    const result = [{ type: "home", personId: null, target: views.home }];
+    for (const person of people) {
+      const card = document.querySelector('.person-card.envelope[data-person-id="' + CSS.escape(person.id) + '"]');
+      if (card) result.push({ type: "envelope", personId: person.id, target: card });
+    }
+    const gatePerson = views.gate.dataset.personId;
+    const gateSheet = document.querySelector("#gateContent .gate-sheet");
+    if (gatePerson && gateSheet) result.push({ type: "gate", personId: gatePerson, target: gateSheet });
+    const letterPerson = views.letter.dataset.personId;
+    const paper = document.querySelector("#notebookPaper");
+    if (letterPerson && paper) result.push({ type: "letter", personId: letterPerson, target: paper });
+    return result;
+  }
+
+  function renderDecorations() {
+    const targetMap = new Map();
+    for (const entry of allTargets()) {
+      const key = keyFor(entry.type, entry.personId);
+      const host = ensureHost(entry.target, key);
+      host.classList.toggle("is-editing", editorAuthenticated);
+      targetMap.set(key, host);
+    }
+    for (const [key, host] of targetMap) {
+      host.replaceChildren();
+      for (const item of placements.filter((entry) => keyFor(entry.targetType, entry.personId) === key)) {
+        const image = document.createElement("img");
+        image.className = "site-sticker" + (item.id === selectedId ? " is-selected" : "");
+        image.src = item.url;
+        image.alt = "";
+        image.draggable = false;
+        image.dataset.placementId = item.id;
+        image.style.left = item.x + "%";
+        image.style.top = item.y + "%";
+        image.style.width = item.width + "%";
+        image.style.transform = "translate(-50%,-50%) rotate(" + item.rotation + "deg)";
+        image.style.zIndex = String((item.layer === "behind" ? 1 : 10) + item.zIndex);
+        image.style.pointerEvents = editorAuthenticated ? "auto" : "none";
+        if (editorAuthenticated) {
+          image.addEventListener("pointerdown", (event) => beginMove(event, item));
+          image.addEventListener("click", (event) => { event.stopPropagation(); selectPlacement(item); });
+        }
+        host.append(image);
+      }
+      if (editorAuthenticated) {
+        host.addEventListener("pointerdown", beginPlace, { once: true });
+      }
+    }
+    if (editorAuthenticated) syncDock();
+  }
+
+  async function loadDecorations() {
+    try {
+      const response = await fetch("/api/decorations", { headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("Não foi possível carregar as figurinhas.");
+      const data = await response.json();
+      assets = Array.isArray(data.assets) ? data.assets : [];
+      placements = Array.isArray(data.placements) ? data.placements : [];
+      renderDecorations();
+    } catch (error) {
+      if (editorAuthenticated) setStatus(error.message);
+    }
+  }
+
+  function getDock() { return document.querySelector("#siteEditorDock"); }
+
+  function installDock() {
+    if (getDock()) return;
+    const dock = document.createElement("aside");
+    dock.id = "siteEditorDock";
+    dock.setAttribute("aria-label", "Editor de figurinhas do site");
+    dock.innerHTML = '<div class="editor-head"><strong>Editar figurinhas</strong><button type="button" id="editorExit">Sair</button></div>'
+      + '<div class="editor-grid"><label>Página<select id="editorType"><option value="home">Fundo da página inicial</option><option value="envelope">Envelope</option><option value="gate">Portão da carta</option><option value="letter">Carta</option></select></label>'
+      + '<label>Pessoa<select id="editorPerson"></select></label>'
+      + '<label>Figurinha salva<select id="editorAsset"></select></label>'
+      + '<label>Camada<select id="editorLayer"><option value="front">Na frente do conteúdo</option><option value="behind">Atrás do conteúdo</option></select></label>'
+      + '<label class="editor-size">Tamanho <span id="editorWidthText">24%</span><input id="editorWidth" type="range" min="2" max="80" value="24"></label></div>'
+      + '<div class="editor-actions"><label class="editor-upload">Adicionar PNG<input id="editorFile" type="file" accept="image/png"></label>'
+      + '<button type="button" id="editorPlace">Colar no local</button><button type="button" id="editorDelete" disabled>Remover selecionada</button><span id="editorStatus" role="status"></span></div>';
+    document.body.append(dock);
+    document.querySelector("#editorExit").onclick = logout;
+    document.querySelector("#editorType").onchange = () => {
+      currentType = document.querySelector("#editorType").value;
+      syncDock();
+    };
+    document.querySelector("#editorPerson").onchange = () => {
+      currentPerson = document.querySelector("#editorPerson").value || null;
+      syncDock();
+    };
+    document.querySelector("#editorLayer").onchange = () => {
+      currentLayer = document.querySelector("#editorLayer").value;
+      const item = placements.find((entry) => entry.id === selectedId);
+      if (item) { item.layer = currentLayer; savePlacement(item); }
+    };
+    document.querySelector("#editorWidth").oninput = () => {
+      currentWidth = Number(document.querySelector("#editorWidth").value);
+      document.querySelector("#editorWidthText").textContent = currentWidth + "%";
+      const item = placements.find((entry) => entry.id === selectedId);
+      if (item) { item.width = currentWidth; renderDecorations(); scheduleSave(item); }
+    };
+    document.querySelector("#editorPlace").onclick = placeAsset;
+    document.querySelector("#editorDelete").onclick = removePlacement;
+    document.querySelector("#editorFile").onchange = uploadAsset;
+    fillPeople();
+    syncDock();
+  }
+
+  function fillPeople() {
+    const personSelect = document.querySelector("#editorPerson");
+    if (!personSelect) return;
+    personSelect.replaceChildren(...people.map((person) => {
+      const option = document.createElement("option");
+      option.value = person.id;
+      option.textContent = person.name;
+      return option;
+    }));
+    currentPerson = people[0]?.id || null;
+  }
+
+  function syncDock() {
+    const dock = getDock();
+    if (!dock) return;
+    const personField = document.querySelector("#editorPerson");
+    personField.disabled = currentType === "home";
+    if (currentPerson && [...personField.options].some((option) => option.value === currentPerson)) personField.value = currentPerson;
+    const typeField = document.querySelector("#editorType");
+    typeField.value = currentType;
+    const layerField = document.querySelector("#editorLayer");
+    layerField.value = currentLayer;
+    const widthField = document.querySelector("#editorWidth");
+    widthField.value = currentWidth;
+    document.querySelector("#editorWidthText").textContent = currentWidth + "%";
+    const assetField = document.querySelector("#editorAsset");
+    assetField.replaceChildren(...assets.map((asset) => {
+      const option = document.createElement("option");
+      option.value = asset.id;
+      option.textContent = asset.name;
+      return option;
+    }));
+    document.querySelector("#editorDelete").disabled = !selectedId;
+    const selected = placements.find((item) => item.id === selectedId);
+    if (selected) {
+      currentLayer = selected.layer;
+      currentWidth = selected.width;
+      layerField.value = currentLayer;
+      widthField.value = currentWidth;
+      document.querySelector("#editorWidthText").textContent = currentWidth + "%";
+    }
+  }
+
+  function setStatus(message) {
+    const output = document.querySelector("#editorStatus");
+    if (output) output.textContent = message;
+  }
+
+  async function fillPeople() {
+    try {
+      const response = await fetch("/api/cards", { headers: { Accept: "application/json" } });
+      const data = await response.json();
+      people = Array.isArray(data.people) ? data.people : [];
+      fillPeople();
+      renderDecorations();
+    } catch { setStatus("As pessoas não puderam ser carregadas."); }
+  }
+
+  function selectPlacement(item) {
+    selectedId = item.id;
+    currentLayer = item.layer;
+    currentWidth = item.width;
+    renderDecorations();
+  }
+
+  function currentTargetKey() { return keyFor(currentType, currentType === "home" ? null : currentPerson); }
+
+  function beginPlace(event) {
+    if (!editorAuthenticated || !event.isPrimary || event.button !== 0) return;
+    if (event.target.closest(".site-sticker")) return;
+    const assetId = document.querySelector("#editorAsset")?.value;
+    if (!assetId) return setStatus("Adicione ou escolha uma figurinha primeiro.");
+    const host = event.currentTarget;
+    if (host.dataset.key !== currentTargetKey()) return;
+    const rect = host.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const item = {
+      id: "pending-" + Math.random().toString(36).slice(2),
+      assetId,
+      name: assets.find((asset) => asset.id === assetId)?.name || "Figurinha",
+      url: assets.find((asset) => asset.id === assetId)?.url || "",
+      targetType: currentType,
+      personId: currentType === "home" ? null : currentPerson,
+      layer: currentLayer, x: (event.clientX - rect.left) / rect.width * 100,
+      y: (event.clientY - rect.top) / rect.height * 100,
+      width: currentWidth, rotation: 0, zIndex: placements.length
+    };
+    placements.push(item);
+    selectedId = item.id;
+    renderDecorations();
+    savePlacement(item, true);
+  }
+
+  function beginMove(event, item) {
+    if (!editorAuthenticated || !event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    selectPlacement(item);
+    const image = event.currentTarget;
+    const host = image.parentElement;
+    const rect = host.getBoundingClientRect();
+    const move = (nextEvent) => {
+      if (!rect.width || !rect.height) return;
+      item.x = Math.max(0, Math.min(100, (nextEvent.clientX - rect.left) / rect.width * 100));
+      item.y = Math.max(0, Math.min(100, (nextEvent.clientY - rect.top) / rect.height * 100));
+      image.style.left = item.x + "%";
+      image.style.top = item.y + "%";
+    };
+    const finish = () => {
+      image.removeEventListener("pointermove", move);
+      image.removeEventListener("pointerup", finish);
+      image.removeEventListener("pointercancel", finish);
+      scheduleSave(item);
+    };
+    image.addEventListener("pointermove", move);
+    image.addEventListener("pointerup", finish, { once: true });
+    image.addEventListener("pointercancel", finish, { once: true });
+    image.setPointerCapture(event.pointerId);
+  }
+
+  function scheduleSave(item) {
+    if (!item || item.id.startsWith("pending-")) return;
+    clearTimeout(saveTimer);
+    setStatus("Salvando…");
+    saveTimer = setTimeout(() => savePlacement(item), 350);
+  }
+
+  async function savePlacement(item, isNew) {
+    try {
+      const response = await fetch("/api/decorations", {
+        method: isNew ? "POST" : "PATCH",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(isNew ? {
+          action: "placement", assetId: item.assetId, targetType: item.targetType,
+          personId: item.personId, layer: item.layer, x: item.x, y: item.y,
+          width: item.width, rotation: item.rotation, zIndex: item.zIndex
+        } : {
+          id: item.id, targetType: item.targetType, personId: item.personId,
+          layer: item.layer, x: item.x, y: item.y, width: item.width,
+          rotation: item.rotation, zIndex: item.zIndex
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Não foi possível salvar.");
+      if (isNew) item.id = data.id;
+      setStatus("Salvo");
+      renderDecorations();
+    } catch (error) {
+      if (isNew) placements = placements.filter((entry) => entry !== item);
+      setStatus(error.message);
+      renderDecorations();
+    }
+  }
+
+  async function removePlacement() {
+    const item = placements.find((entry) => entry.id === selectedId);
+    if (!item || item.id.startsWith("pending-")) return;
+    try {
+      const response = await fetch("/api/decorations", {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id })
+      });
+      if (!response.ok) throw new Error("Não foi possível remover.");
+      placements = placements.filter((entry) => entry.id !== item.id);
+      selectedId = null;
+      setStatus("Removida");
+      renderDecorations();
+    } catch (error) { setStatus(error.message); }
+  }
+
+  async function uploadAsset(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    if (file.type !== "image/png" || file.size > 8 * 1024 * 1024) {
+      setStatus("Use uma imagem PNG de até 8 MB.");
+      return;
+    }
+    const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    if ([137,80,78,71,13,10,26,10].some((value, index) => signature[index] !== value)) {
+      setStatus("Esse arquivo não parece ser um PNG.");
+      return;
+    }
+    setStatus("Enviando figurinha…");
+    try {
+      const signedResponse = await fetch("/api/editor-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: file.name.replace(/\.png$/i, "").slice(0, 80) || "Figurinha", type: file.type })
+      });
+      const signed = await signedResponse.json();
+      if (!signedResponse.ok) throw new Error(signed.error || "Não foi possível preparar o envio.");
+      const uploaded = await fetch(signed.uploadUrl, {
+        method: "PUT", headers: { "Content-Type": "image/png" }, body: file
+      });
+      if (!uploaded.ok) throw new Error("O envio da figurinha falhou.");
+      const assetResponse = await fetch("/api/decorations", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "asset", name: file.name.replace(/\.png$/i, "").slice(0, 80) || "Figurinha", path: signed.path })
+      });
+      const result = await assetResponse.json();
+      if (!assetResponse.ok) throw new Error(result.error || "Não foi possível registrar a figurinha.");
+      assets.unshift(result.asset);
+      currentType = document.querySelector("#editorType").value;
+      currentPerson = currentType === "home" ? null : document.querySelector("#editorPerson").value;
+      syncDock();
+      document.querySelector("#editorAsset").value = result.asset.id;
+      setStatus("Figurinha pronta. Clique no quadro para posicionar.");
+      await prepareTarget();
+    } catch (error) { setStatus(error.message); }
+  }
+
+  async function prepareTarget() {
+    if (currentType === "home") {
+      if (views.home.hidden) document.querySelector("[data-go-home]")?.click();
+      return;
+    }
+    if (currentType === "envelope" || currentType === "gate") {
+      if (!views.home.hidden) {
+        const card = document.querySelector('.person-card.envelope[data-person-id="' + CSS.escape(currentPerson || "") + '"]');
+        card?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (currentType === "gate") card?.click();
+      } else {
+        document.querySelector("[data-go-home]")?.click();
+        setTimeout(prepareTarget, 450);
+      }
+      return;
+    }
+    setStatus("Abra a carta escolhida normalmente; o editor continuará ativo.");
+  }
+
+  async function logout() {
+    await fetch("/api/editor-session", { method: "DELETE" });
+    location.assign("/editor");
+  }
+
+  function activateEditor() {
+    editorAuthenticated = true;
+    document.body.classList.add("is-site-editor");
+    installDock();
+    renderDecorations();
+  }
+
+  async function init() {
+    const [cardsResponse, decorationResponse] = await Promise.all([
+      fetch("/api/cards", { headers: { Accept: "application/json" } }),
+      fetch("/api/decorations", { headers: { Accept: "application/json" } })
+    ]);
+    if (cardsResponse.ok) {
+      const cards = await cardsResponse.json();
+      people = Array.isArray(cards.people) ? cards.people : [];
+    }
+    if (decorationResponse.ok) {
+      const data = await decorationResponse.json();
+      assets = data.assets || [];
+      placements = data.placements || [];
+    }
+    if (editorMode) {
+      const response = await fetch("/api/editor-session", { headers: { Accept: "application/json" } });
+      const session = await response.json();
+      if (!session.authenticated) { location.replace("/editor"); return; }
+      activateEditor();
+    }
+    renderDecorations();
+    if (editorAuthenticated) fillPeople();
+  }
+
+  const observer = new MutationObserver((records) => {
+    const relevant = records.some((record) => !record.target.closest?.(".site-sticker-host, #siteEditorDock"));
+    if (relevant) requestAnimationFrame(renderDecorations);
+  });
+  observer.observe(document.body, {
+    subtree: true, childList: true, attributes: true,
+    attributeFilter: ["hidden", "data-person-id"]
+  });
+
+  init().catch(() => {
+    if (editorMode) location.replace("/editor");
+  });
+})();
