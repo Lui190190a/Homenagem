@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f1f6">
+  <title>Editar decoração · Cartas da turma</title>
+  <link rel="stylesheet" href="/editor.css">
+  <script src="/editor.js" defer></script>
+</head>
+<body>
+  <main class="login-wrap">
+    <a class="back" href="/">← Voltar ao site</a>
+    <section class="login-card" aria-labelledby="login-title">
+      <p class="eyebrow">Área privada</p>
+      <h1 id="login-title">Editar decoração</h1>
+      <p>Entre com sua senha para posicionar suas figurinhas nas páginas.</p>
+      <form id="loginForm">
+        <label for="editorPassword">Senha</label>
+        <input id="editorPassword" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+        <p id="loginStatus" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
