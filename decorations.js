@@ -151,18 +151,6 @@
     syncDock();
   }
 
-  function fillPeople() {
-    const personSelect = document.querySelector("#editorPerson");
-    if (!personSelect) return;
-    personSelect.replaceChildren(...people.map((person) => {
-      const option = document.createElement("option");
-      option.value = person.id;
-      option.textContent = person.name;
-      return option;
-    }));
-    currentPerson = people[0]?.id || null;
-  }
-
   function syncDock() {
     const dock = getDock();
     if (!dock) return;
@@ -213,7 +201,18 @@
     selectedId = item.id;
     currentLayer = item.layer;
     currentWidth = item.width;
-    renderDecorations();
+    document.querySelectorAll(".site-sticker.is-selected").forEach((image) => image.classList.remove("is-selected"));
+    document.querySelector('.site-sticker[data-placement-id="' + CSS.escape(item.id) + '"]')?.classList.add("is-selected");
+    syncDock();
+  }
+
+  async function placeAsset() {
+    const id = document.querySelector("#editorAsset")?.value;
+    if (!id) return setStatus("Adicione ou escolha uma figurinha primeiro.");
+    await prepareTarget();
+    setStatus(currentType === "letter"
+      ? "Abra a carta escolhida normalmente; depois clique no local da figurinha."
+      : "Clique no quadro onde a figurinha deve ficar.");
   }
 
   function currentTargetKey() { return keyFor(currentType, currentType === "home" ? null : currentPerson); }
