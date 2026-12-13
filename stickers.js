@@ -496,6 +496,7 @@
     if (painting) {
       const item = items.find((candidate) => candidate.id === painting.id);
       if (item) {
+        item.bgColor = null;
         item.url = imageCanvas(item).toDataURL('image/png');
         render();
         scheduleSave();
@@ -582,13 +583,21 @@
     const rotatedWidth = Math.abs(rawWidth * Math.cos(radians)) + Math.abs(rawHeight * Math.sin(radians));
     const rotatedHeight = Math.abs(rawHeight * Math.cos(radians)) + Math.abs(rawWidth * Math.sin(radians));
     const outputScale = Math.min(1, MAX_EXPORT / Math.max(rotatedWidth, rotatedHeight));
-    const width = rawWidth * outputScale;
-    const height = rawHeight * outputScale;
-    const border = item.outline * (width / (item.baseW * item.scale));
-    const shadow = item.shadow * (width / (item.baseW * item.scale));
-    const margin = border + shadow + 14;
-    const outWidth = Math.ceil((Math.abs(width * Math.cos(radians)) + Math.abs(height * Math.sin(radians))) + margin * 2);
-    const outHeight = Math.ceil((Math.abs(height * Math.cos(radians)) + Math.abs(width * Math.sin(radians))) + margin * 2);
+    let width = rawWidth * outputScale;
+    let height = rawHeight * outputScale;
+    let border = item.outline * (width / (item.baseW * item.scale));
+    let shadow = item.shadow * (width / (item.baseW * item.scale));
+    let margin = border + shadow + 14;
+    let outWidth = Math.ceil(Math.abs(width * Math.cos(radians)) + Math.abs(height * Math.sin(radians)) + margin * 2);
+    let outHeight = Math.ceil(Math.abs(height * Math.cos(radians)) + Math.abs(width * Math.sin(radians)) + margin * 2);
+    const finalScale = Math.min(1, MAX_EXPORT / Math.max(outWidth, outHeight));
+    width *= finalScale;
+    height *= finalScale;
+    border *= finalScale;
+    shadow *= finalScale;
+    margin *= finalScale;
+    outWidth = Math.ceil(Math.abs(width * Math.cos(radians)) + Math.abs(height * Math.sin(radians)) + margin * 2);
+    outHeight = Math.ceil(Math.abs(height * Math.cos(radians)) + Math.abs(width * Math.sin(radians)) + margin * 2);
     const out = document.createElement('canvas');
     out.width = outWidth;
     out.height = outHeight;
