@@ -14,8 +14,12 @@
   <link rel="stylesheet" href="identity.css">
   <link rel="stylesheet" href="envelope.css">
   <link rel="stylesheet" href="scenes.css">
+  <link rel="stylesheet" href="chat.css">
+  <link rel="preconnect" href="https://pvhvqqaaoohgotvasjcy.supabase.co" crossorigin>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="icons.js" defer></script>
   <script src="script.js" defer></script>
+  <script src="chat.js" defer></script>
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -120,6 +124,57 @@
       </div>
     </section>
   </main>
+
+
+  <!-- CHAT AO VIVO: botão no canto; no celular o painel ocupa a tela toda -->
+  <div class="chat-widget" id="chatWidget" hidden>
+    <button class="chat-fab" id="chatToggle" type="button" aria-expanded="false" aria-controls="chatPanel">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+      <span class="chat-fab-label">Chat da turma</span>
+      <span class="chat-badge" id="chatBadge" hidden></span>
+    </button>
+
+    <section class="chat-panel" id="chatPanel" role="dialog" aria-labelledby="chatTitle" hidden>
+      <header class="chat-head">
+        <div class="chat-head-text">
+          <h2 id="chatTitle">Chat da turma</h2>
+          <p class="chat-status" id="connectionStatus" data-state="connecting" role="status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="statusText">Conectando…</span>
+            <span class="chat-presence" id="presence"></span>
+          </p>
+        </div>
+        <button class="chat-close" id="chatClose" type="button" aria-label="Fechar o chat">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </header>
+
+      <div class="chat-board">
+        <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+          <p class="chat-empty" id="emptyHint" hidden>Ainda ninguém falou por aqui. Que tal puxar a conversa?</p>
+          <ol class="chat-list" id="chatList"></ol>
+        </div>
+        <button class="chat-jump" id="jumpButton" type="button" hidden>Mensagens novas ↓</button>
+      </div>
+
+      <form class="chat-composer" id="composer" autocomplete="off">
+        <label class="chat-name">
+          <span>Seu nome</span>
+          <input id="nameInput" type="text" maxlength="24" autocomplete="nickname" placeholder="Alguém da turma">
+        </label>
+        <div class="chat-compose-row">
+          <label class="visually-hidden" for="messageInput">Mensagem</label>
+          <textarea id="messageInput" rows="1" maxlength="400" placeholder="Escreve pra turma…" enterkeyhint="send"></textarea>
+          <button class="chat-send" id="sendButton" type="submit" aria-label="Enviar mensagem">
+            <span class="chat-send-label">Enviar</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
+        <p class="chat-meta"><span id="counter" aria-hidden="true"></span><span class="chat-hint" id="composeHint">Enter envia · Shift+Enter pula linha</span></p>
+        <p class="chat-feedback" id="feedback" role="status"></p>
+      </form>
+    </section>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>

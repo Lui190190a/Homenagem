@@ -62,3 +62,11 @@ A preferência prefers-reduced-motion reduz as animações. No mural, as setas m
 ## Tema Ateliê
 
 O tema `atelier` habilita a identidade visual de desenho e ilustração. A migração `supabase/migrations/20261209000003_atelier_theme.sql` expande a restrição de `public.cards.theme` para aceitar esse tema e já foi aplicada ao projeto Supabase desta homenagem. Em projetos novos, execute-a após a migração de cartas.
+
+## Chat da turma
+
+Na página das cartas há um botão "Chat da turma" no canto. No computador ele abre um painel no canto; no celular o painel ocupa a tela toda (fecha pelo X ou pelo Esc). Qualquer pessoa pode ler e escrever, sem cadastro, e as mensagens aparecem para todos em tempo real pelo Supabase Realtime (WebSocket, canal chat:shared). Se a conexão cai, o chat busca de novo o que perdeu (GET /api/chat?after=<id>) e, sem WebSocket, atualiza a cada 15 segundos.
+
+As mensagens têm até 400 caracteres e o nome tem até 24 (opcional, o mesmo do mural; vazio vira "Alguém da turma"). O texto é sempre exibido como texto, nunca como HTML. Cada rede pode enviar 12 mensagens por minuto. O banco guarda as 500 mais recentes.
+
+A tabela public.chat_messages só é lida e escrita pela API (service_role); o navegador apenas recebe os broadcasts que o próprio banco emite a cada insert ou delete. Não há campo de autor: o aparelho só lembra, localmente, quais mensagens são dele. Para apagar uma mensagem inadequada, apague a linha em public.chat_messages (Table Editor ou SQL): ela some do chat de todo mundo na hora. A migração supabase/migrations/20261212000000_chat.sql já foi aplicada ao projeto desta homenagem.
