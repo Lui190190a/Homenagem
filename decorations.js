@@ -34,6 +34,7 @@
 
   function ensureHost(target, key, layer) {
     const hostKey = key + ":" + layer;
+    if (getComputedStyle(target).position === "static") target.style.position = "relative";
     let host = [...target.children].find((node) => node.classList?.contains("site-sticker-host") && node.dataset.key === hostKey);
     if (!host) {
       host = document.createElement("div");
@@ -425,7 +426,6 @@
       activateEditor();
     }
     renderDecorations();
-    if (editorAuthenticated) fillPeople();
   }
 
   const observer = new MutationObserver((records) => {
