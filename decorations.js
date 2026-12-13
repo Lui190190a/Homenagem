@@ -47,6 +47,10 @@
       target.prepend(host);
     }
     host.style.zIndex = layer === "behind" ? "0" : "10";
+    if (editorAuthenticated && target.dataset.stickerEditorListener !== "true") {
+      target.addEventListener("pointerdown", beginPlace);
+      target.dataset.stickerEditorListener = "true";
+    }
     return host;
   }
 
