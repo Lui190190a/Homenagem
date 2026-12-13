@@ -28,6 +28,27 @@ function getClientIp(request) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+async function allowClear(request, response) {
+  const clientIp = getClientIp(request);
+  if (!clientIp) {
+    console.error("Canvas clear could not determine the client IP for rate limiting.");
+    response.status(503).json({ error: "Não deu pra apagar agora. Tenta de novo." });
+    return false;
+  }
+  // Apagar tudo é raro: poucas vezes por rede em dez minutos.
+  const clientKey = createHash("sha256").update("canvas-clear:" + clientIp).digest("hex");
+  const allowed = await supabaseRequest("rpc/allow_canvas_write", {
+    method: "POST",
+    body: JSON.stringify({ p_client_key: clientKey, p_limit: 3, p_window_seconds: 600 })
+  });
+  if (!allowed) {
+    response.setHeader("Retry-After", "300");
+    response.status(429).json({ error: "O quadro já foi apagado várias vezes. Espera uns minutinhos." });
+    return false;
+  }
+  return true;
+}
+
 async function allowCanvasWrite(request, response) {
   const clientIp = getClientIp(request);
   if (!clientIp) {
@@ -75,6 +96,16 @@ module.exports = async function handler(request, response) {
 
   if (request.method === "DELETE") {
     const requestUrl = new URL(request.url || "/api/canvas", "https://canvas.local");
+    if (requestUrl.searchParams.get("all") === "1") {
+      try {
+        if (!await allowClear(request, response)) return;
+        const cleared = await supabaseRequest("rpc/clear_canvas", { method: "POST", body: "{}" });
+        return response.status(200).json({ cleared: Number(cleared) || 0 });
+      } catch (error) {
+        console.error("DELETE /api/canvas?all=1 failed:", error);
+        return response.status(500).json({ error: "Não deu pra apagar o quadro agora." });
+      }
+    }
     const clientId = requestUrl.searchParams.get("clientId");
     const ownerId = requestUrl.searchParams.get("ownerId");
     if (!clientId || !UUID_PATTERN.test(clientId) || !ownerId || !UUID_PATTERN.test(ownerId)) {

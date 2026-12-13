@@ -173,3 +173,35 @@ html.canvas-locked, html.canvas-locked body { overflow: hidden; }
 }
 .tool-button:focus-visible, .canvas-control input:focus-visible, .canvas-name-control input:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; }
 .canvas-back:focus-visible { outline: 3px solid var(--caneta); outline-offset: 4px; }
+
+/* Apagar tudo: botão discreto e confirmação */
+.tool-danger:hover:not(:disabled) { color: #fff; background: var(--margem); border-color: var(--margem); }
+.clear-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  color: var(--grafite);
+  background: #fffdf6;
+  border: 2px solid var(--grafite);
+  border-radius: 10px;
+  box-shadow: 8px 8px 0 var(--grafite);
+  font-family: var(--display);
+}
+.clear-dialog::backdrop { background: rgba(37, 31, 51, .5); }
+.clear-dialog h2 { margin: 0 0 8px; font: 800 24px/1.1 var(--display); letter-spacing: -.02em; }
+.clear-dialog p { margin: 0 0 18px; font-size: 16px; line-height: 1.45; }
+.clear-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.clear-actions button {
+  min-height: 46px;
+  padding: 0 20px;
+  color: var(--grafite);
+  background: #fff;
+  border: 2px solid var(--grafite);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--grafite);
+  font: 700 16px var(--display);
+  cursor: pointer;
+}
+.clear-actions .clear-confirm { color: #fff; background: #b3412c; }
+.clear-actions button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--grafite); }
+.clear-actions button:focus-visible { outline: 3px solid var(--caneta); outline-offset: 3px; }
+@media (max-width: 480px) { .clear-actions button { flex: 1 1 100%; } }

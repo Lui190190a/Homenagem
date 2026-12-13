@@ -51,7 +51,7 @@
   function create(options) {
     const {
       ownerId, supabaseUrl, supabaseKey, channelName,
-      getLatestId, onRows, onInsert, onDelete, onCursor, onLive, onStatus, onSaved, onSaveFailed, onPending
+      getLatestId, onRows, onInsert, onDelete, onCursor, onLive, onClear, onStatus, onSaved, onSaveFailed, onPending
     } = options;
 
     // ---- Leitura -----------------------------------------------------------
@@ -142,6 +142,10 @@
         }
       }
       sending = false;
+    }
+
+    async function clearAll() {
+      return request("DELETE", API_URL + "?all=1");
     }
 
     async function remove(clientId) {
@@ -237,6 +241,7 @@
         .on("broadcast", { event: "INSERT" }, (message) => onInsert(unwrap(message)))
         .on("broadcast", { event: "DELETE" }, (message) => onDelete(unwrap(message)))
         .on("broadcast", { event: "CURSOR" }, (message) => onCursor(unwrap(message)))
+        .on("broadcast", { event: "CLEAR" }, (message) => { if (onClear) onClear(unwrap(message)); })
         .on("broadcast", { event: "STROKE" }, (message) => { if (onLive) onLive(unwrap(message)); })
         .subscribe(handleStatus);
       armWatchdog();
@@ -287,7 +292,7 @@
     }
 
     return {
-      loadInitial, resync, save, remove, sendCursor, sendLive, noteRemoteActivity,
+      loadInitial, resync, save, remove, clearAll, sendCursor, sendLive, noteRemoteActivity,
       start: connect,
       get pending() { return outbox.length; }
     };

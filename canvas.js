@@ -434,6 +434,7 @@
     onDelete: (payload) => dropRemote(payload && payload.old),
     onCursor: handleRemoteCursor,
     onLive: handleRemoteStroke,
+    onClear: () => wipeBoard(false),
     onSaved: (row) => adoptRemote(row),
     onSaveFailed: (action, message) => {
       removeAction(action);
@@ -529,6 +530,48 @@
     }
   }
 
+  // ----- Apagar o quadro inteiro -----
+  const clearButton = $("#clearButton");
+  const clearDialog = $("#clearDialog");
+  const clearConfirm = $("#clearConfirm");
+  let lastWipeAt = 0;
+
+  /** Esvazia o quadro aqui. `mine` diz se fui eu quem apagou (muda só o aviso). */
+  function wipeBoard(mine) {
+    if (Date.now() - lastWipeAt < 4000) return; // a resposta e o aviso do tempo real chegam juntos
+    lastWipeAt = Date.now();
+    actions.clear();
+    keyById.clear();
+    redoStack.length = 0;
+    undoHistory = [];
+    saveUndoHistory();
+    for (const id of Array.from(liveStrokes.keys())) liveStrokes.delete(id);
+    clearInterval(liveSweep);
+    liveSweep = 0;
+    updateHistoryButtons();
+    updateEmptyHint();
+    requestSync();
+    showFeedback(mine ? "Você apagou o quadro." : "Alguém apagou o quadro.");
+  }
+
+  async function clearEverything() {
+    clearButton.disabled = true;
+    try {
+      await sync.clearAll();
+      wipeBoard(true);
+    } catch (error) {
+      showFeedback(error && error.message && error.status ? error.message : "Não deu pra apagar o quadro agora. Tenta de novo.");
+    } finally {
+      clearButton.disabled = false;
+    }
+  }
+
+  clearButton.addEventListener("click", () => {
+    if (typeof clearDialog.showModal === "function") clearDialog.showModal();
+    else if (window.confirm("Apagar o quadro inteiro, para todo mundo? Não dá pra desfazer.")) void clearEverything();
+  });
+  clearConfirm.addEventListener("click", () => { clearDialog.close(); void clearEverything(); });
+
   // ----- Traços dos outros, enquanto são desenhados -----
   const liveStrokes = new Map(); // client_id -> { owner, color, line_width, points, lastSeen, drawnTo, broken }
   let liveFrameRemote = 0;
@@ -588,6 +631,11 @@
     const fresh = points.slice(live.points.length - from);
     if (live.points.length + fresh.length > MAX_LIVE_POINTS) { live.broken = true; return; }
     for (const p of fresh) live.points.push(p);
+    if (fresh.length) {
+      // O cursor de quem desenha acompanha a ponta do traço.
+      const tip = fresh[fresh.length - 1];
+      handleRemoteCursor({ ownerId: payload.ownerId, name: payload.name, x: tip[0], y: tip[1], color: live.color, active: true });
+    }
     if (fresh.length && !liveFrameRemote) liveFrameRemote = window.requestAnimationFrame(drawRemoteLive);
   }
 
@@ -622,7 +670,7 @@
       if (!chunk.length && !(last && (end || cancel))) break;
       if (out.sent + chunk.length <= MAX_LIVE_POINTS || cancel) {
         sync.sendLive({
-          ownerId, strokeId: out.id, color: out.color, width: out.width, from: out.sent, points: chunk,
+          ownerId, name: userName || "Visitante", strokeId: out.id, color: out.color, width: out.width, from: out.sent, points: chunk,
           end: end && last, cancel: cancel && last
         });
       }

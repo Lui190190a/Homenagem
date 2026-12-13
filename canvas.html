@@ -61,6 +61,10 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
             <span class="tool-label">Refazer</span>
           </button>
+          <button class="tool-button tool-danger" id="clearButton" type="button" title="Apagar o quadro inteiro, para todo mundo">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+            <span class="tool-label">Apagar tudo</span>
+          </button>
           <button class="tool-button" id="expandButton" type="button" aria-pressed="false" title="Ampliar o quadro para ocupar a tela (Esc fecha)">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>
             <span class="tool-label">Ampliar</span>
@@ -110,6 +114,17 @@
       <p id="keyboardPosition" class="visually-hidden" role="status" aria-atomic="true"></p>
       <p id="canvasFeedback" class="canvas-feedback" role="status"></p>
     </section>
+
+    <dialog class="clear-dialog" id="clearDialog" aria-labelledby="clearTitle" aria-describedby="clearText">
+      <form method="dialog">
+        <h2 id="clearTitle">Apagar o quadro inteiro?</h2>
+        <p id="clearText">Os desenhos de todo mundo somem, para todos que estão no mural agora. Não dá pra desfazer.</p>
+        <div class="clear-actions">
+          <button class="clear-cancel" type="submit" value="cancel" autofocus>Cancelar</button>
+          <button class="clear-confirm" id="clearConfirm" type="button">Apagar tudo</button>
+        </div>
+      </form>
+    </dialog>
 
     <noscript><p class="canvas-noscript">O mural precisa de JavaScript para funcionar. Ative-o e recarregue a página.</p></noscript>
   </main>

@@ -31,7 +31,9 @@ O quadro mantém a mesma proporção 16:10 em todos os dispositivos para evitar 
 
 O nome do cursor é opcional, fica salvo apenas no armazenamento local do navegador e é transmitido temporariamente aos outros participantes enquanto a pessoa está no mural. Nomes e posições dos cursores não são persistidos no banco.
 
-O traço aparece para os outros enquanto ainda está sendo desenhado: a cada 80 ms o navegador envia, pelo canal do Realtime (evento STROKE, só entre navegadores, sem passar pelo banco), os pontos novos. Quem recebe vai desenhando a linha e, quando o traço final chega pelo banco com o mesmo `client_id`, ele assume o lugar do traço ao vivo. Se a pessoa cancela, ou o envio para por mais de 4 segundos, o traço ao vivo some. O que fica salvo continua sendo só o traço final.
+O traço aparece para os outros enquanto ainda está sendo desenhado: a cada 80 ms o navegador envia, pelo canal do Realtime (evento STROKE, só entre navegadores, sem passar pelo banco), os pontos novos. Quem recebe vai desenhando a linha e, quando o traço final chega pelo banco com o mesmo `client_id`, ele assume o lugar do traço ao vivo. Se a pessoa cancela, ou o envio para por mais de 4 segundos, o traço ao vivo some. O que fica salvo continua sendo só o traço final. O cursor de quem está desenhando acompanha a ponta do traço ao vivo.
+
+O botão "Apagar tudo" (com confirmação) esvazia o quadro para todo mundo: `DELETE /api/canvas?all=1` chama a função `clear_canvas()` do banco (migração `20261213000000_canvas_clear.sql`), que apaga as ações e avisa os navegadores com um único broadcast (evento CLEAR). Cada rede pode apagar 3 vezes a cada 10 minutos.
 
 A migração supabase/migrations/20261209000001_shared_canvas.sql cria as tabelas, políticas, funções de limite de escrita e broadcasts. A migração supabase/migrations/20261209000002_canvas_tools.sql adiciona o tipo de ação de preenchimento e a propriedade necessária ao histórico pessoal. Ambas já foram aplicadas ao projeto Supabase desta homenagem; em projetos novos, execute-as depois da migração de cartas e na ordem indicada.
 
