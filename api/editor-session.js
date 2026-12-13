@@ -6,6 +6,10 @@ const {
 } = require("../lib/editor-auth");
 
 module.exports = async function handler(request, response) {
+  const origin = request.headers.origin;
+  if ((request.method === "POST" || request.method === "DELETE") && (!origin || !request.headers.host || new URL(origin).host !== request.headers.host)) {
+    return response.status(403).json({ error: "Origem inválida." });
+  }
   response.setHeader("Cache-Control", "no-store");
 
   if (request.method === "GET") {
