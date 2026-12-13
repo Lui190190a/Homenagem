@@ -50,6 +50,7 @@
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="arcade"] { --env-tone: #2c474b; --env-accent: #b7e9d9; }
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-03"] { --env-tone: #34573f; --env-accent: #d6e6a8; }
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-04"] { --env-tone: #43324f; --env-accent: #f2b595; }
+:is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-06"] { --env-tone: #3a2f63; --env-accent: #ffd36e; }
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-05"] { --env-tone: #3e2f50; --env-accent: #f5a27d; }
 
 /* Vincos do bolso: das pontas de baixo até o bico da aba. */
@@ -251,11 +252,15 @@
   --pattern-pos: 0 100%, 0 0;
 }
 .person-card.envelope[data-person-id="pessoa-05"] { background-repeat: no-repeat, repeat; }
-/* Jogos, pixels e nostalgia */
+/* Paulo: animes, jogos e esportes. Pontos de tela de mangá e linhas de velocidade. */
 .person-card.envelope[data-person-id="pessoa-06"] {
-  --paper: #f8e28f; --paper-deep: #efcd5f;
-  --pattern: conic-gradient(rgba(37, 31, 51, .13) 25%, transparent 0 50%, rgba(37, 31, 51, .13) 0 75%, transparent 0);
-  --pattern-size: 26px 26px;
+  --paper: #fbdc7e; --paper-deep: #f3c24a;
+  --pattern:
+    linear-gradient(180deg, var(--paper) 22%, transparent 72%),
+    radial-gradient(rgba(37, 31, 51, .42) 1.6px, transparent 2.3px),
+    repeating-conic-gradient(from 0deg at 90% 100%, rgba(37, 31, 51, .13) 0 2.5deg, transparent 2.5deg 8deg);
+  --pattern-size: 100% 100%, 10px 10px, auto;
+  --pattern-pos: 0 0, 0 0, 0 0;
 }
 /* Céu, estrelas e constelações */
 .person-card.envelope[data-person-id="pessoa-07"] {
