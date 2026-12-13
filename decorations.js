@@ -17,6 +17,7 @@
   let currentPerson = null;
   let currentLayer = "front";
   let currentWidth = 24;
+  let placementArmed = false;
   let saveTimer = null;
 
   const keyFor = (type, personId) => type + ":" + (personId || "");
@@ -98,9 +99,7 @@
         }
         host.append(image);
       }
-      if (editorAuthenticated) {
-        host.onpointerdown = beginPlace;
-      }
+
     }
     if (editorAuthenticated) syncDock();
   }
@@ -220,6 +219,7 @@
   async function placeAsset() {
     const id = document.querySelector("#editorAsset")?.value;
     if (!id) return setStatus("Adicione ou escolha uma figurinha primeiro.");
+    placementArmed = true;
     await prepareTarget();
     setStatus(currentType === "letter"
       ? "Abra a carta escolhida normalmente; depois clique no local da figurinha."
@@ -229,13 +229,16 @@
   function currentTargetKey() { return keyFor(currentType, currentType === "home" ? null : currentPerson); }
 
   function beginPlace(event) {
-    if (!editorAuthenticated || !event.isPrimary || event.button !== 0) return;
-    if (event.target.closest(".site-sticker")) return;
+    if (!editorAuthenticated || !placementArmed || !event.isPrimary || event.button !== 0) return;
+    if (event.target.closest(".site-sticker, a, button, input, select, textarea, form")) return;
     const assetId = document.querySelector("#editorAsset")?.value;
     if (!assetId) return setStatus("Adicione ou escolha uma figurinha primeiro.");
-    const host = event.currentTarget;
-    if (host.dataset.targetKey !== currentTargetKey() || host.dataset.layer !== currentLayer) return;
-    const rect = host.getBoundingClientRect();
+    const target = event.currentTarget;
+    const host = [...target.children].find((node) => node.classList?.contains("site-sticker-host")
+      && node.dataset.targetKey === currentTargetKey() && node.dataset.layer === currentLayer);
+    if (!host) return;
+    placementArmed = false;
+    const rect = target.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const item = {
       id: "pending-" + Math.random().toString(36).slice(2),
@@ -369,6 +372,7 @@
       currentPerson = currentType === "home" ? null : document.querySelector("#editorPerson").value;
       syncDock();
       document.querySelector("#editorAsset").value = result.asset.id;
+      placementArmed = true;
       setStatus("Figurinha pronta. Clique no quadro para posicionar.");
       await prepareTarget();
     } catch (error) { setStatus(error.message); }
