@@ -13,11 +13,14 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=Kalam:wght@400;700&display=swap">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="identity.css">
+  <link rel="stylesheet" href="cursors.css">
   <link rel="stylesheet" href="canvas.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="realtime.js" defer></script>
   <script src="canvas-fill.js" defer></script>
   <script src="canvas-sync.js" defer></script>
   <script src="canvas.js" defer></script>
+  <script src="cursors.js" defer></script>
 </head>
 <body class="canvas-page">
   <main class="canvas-shell">
@@ -26,7 +29,7 @@
       Voltar às cartas
     </a>
 
-    <header class="canvas-heading">
+    <header class="canvas-heading" data-cursor-anchor="titulo">
       <h1 id="canvasTitle">Mural da turma</h1>
       <p>Desenhe o que quiser. O quadro é de toda a turma e todo mundo vê.</p>
       <p class="canvas-status" id="connectionStatus" data-state="connecting" role="status">
@@ -36,7 +39,7 @@
     </header>
 
     <section class="canvas-workspace" aria-labelledby="canvasTitle">
-      <div class="canvas-toolbar" role="toolbar" aria-label="Ferramentas de desenho">
+      <div class="canvas-toolbar" data-cursor-anchor="ferramentas" role="toolbar" aria-label="Ferramentas de desenho">
         <div class="canvas-tool-group" role="group" aria-label="Ferramentas">
           <button class="tool-button is-active" id="penTool" type="button" aria-pressed="true">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>

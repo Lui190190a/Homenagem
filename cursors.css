@@ -1,0 +1,110 @@
+/*
+  Cursores da turma pelo site, o nome de cada pessoa junto do ponteiro dela.
+  Camada por cima da página, sem receber cliques (pointer-events: none).
+*/
+.site-cursors { position: absolute; z-index: 26; top: 0; left: 0; width: 100%; height: 0; overflow: visible; pointer-events: none; }
+.site-cursor {
+  --c: #e5826a;
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  opacity: 1;
+  transition: transform .2s linear, opacity .4s ease;
+  will-change: transform;
+}
+.site-cursor.is-idle { opacity: .45; }
+.site-cursor-arrow { flex: none; width: 20px; height: 20px; margin: -2px 0 0 -2px; fill: var(--c); stroke: var(--grafite, #251f33); stroke-width: 1.6; stroke-linejoin: round; filter: drop-shadow(1px 2px 0 rgba(37, 31, 51, .25)); }
+.site-cursor-label {
+  max-width: 170px;
+  margin-top: 14px;
+  padding: 2px 9px 3px;
+  overflow: hidden;
+  color: var(--grafite, #251f33);
+  background: #fffdf6;
+  border: 2px solid var(--c);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--c);
+  font: 700 13px/1.3 var(--display, "Bricolage Grotesque", sans-serif);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.site-cursor.is-flipped { flex-direction: row-reverse; }
+.site-cursor.is-flipped .site-cursor-arrow { margin: -2px -2px 0 0; transform: scaleX(-1); }
+
+/* Botão do canto: mostra se o seu cursor aparece para a turma */
+.cursor-pill {
+  position: fixed;
+  z-index: 24;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(260px, calc(100vw - 150px));
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--grafite, #251f33);
+  background: #fffdf6;
+  border: 2px solid var(--grafite, #251f33);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--grafite, #251f33);
+  font: 700 14px var(--display, "Bricolage Grotesque", sans-serif);
+  cursor: pointer;
+}
+.cursor-pill:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--grafite, #251f33); }
+.cursor-pill:focus-visible { outline: 3px solid var(--caneta, #4a3aa7); outline-offset: 3px; }
+.cursor-pill-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #9a96a8; box-shadow: 0 0 0 2px var(--grafite, #251f33); }
+.cursor-pill[data-mode="on"] .cursor-pill-dot { background: var(--c, #e5826a); }
+.cursor-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cursor-pill-count { flex: none; font-weight: 500; opacity: .75; }
+.cursor-pill[hidden] { display: none; }
+
+.cursor-dialog {
+  width: min(430px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  color: var(--grafite, #251f33);
+  background: #fffdf6;
+  border: 2px solid var(--grafite, #251f33);
+  border-radius: 10px;
+  box-shadow: 8px 8px 0 var(--grafite, #251f33);
+  font-family: var(--display, "Bricolage Grotesque", sans-serif);
+}
+.cursor-dialog::backdrop { background: rgba(37, 31, 51, .5); }
+.cursor-dialog h2 { margin: 0 0 8px; font: 800 26px/1.1 var(--display, sans-serif); letter-spacing: -.02em; }
+.cursor-dialog p { margin: 0 0 14px; font-size: 16px; line-height: 1.45; }
+.cursor-dialog label { display: block; margin-bottom: 16px; font-size: 14px; font-weight: 700; }
+.cursor-dialog input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 0 12px;
+  color: var(--grafite, #251f33);
+  background: #fff;
+  border: 2px solid var(--grafite, #251f33);
+  border-radius: 8px;
+  font: 500 18px var(--display, sans-serif);
+}
+.cursor-dialog input:focus-visible { outline: 3px solid var(--caneta, #4a3aa7); outline-offset: 1px; }
+.cursor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.cursor-actions button {
+  min-height: 46px;
+  padding: 0 20px;
+  color: var(--grafite, #251f33);
+  background: #fff;
+  border: 2px solid var(--grafite, #251f33);
+  border-radius: 999px;
+  box-shadow: 3px 3px 0 var(--grafite, #251f33);
+  font: 700 16px var(--display, sans-serif);
+  cursor: pointer;
+}
+.cursor-actions .cursor-yes { background: var(--marca, #f5c08f); }
+.cursor-actions button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--grafite, #251f33); }
+.cursor-actions button:focus-visible { outline: 3px solid var(--caneta, #4a3aa7); outline-offset: 3px; }
+.cursor-note { margin: 12px 0 0 !important; font-size: 13px !important; opacity: .75; }
+@media (max-width: 480px) { .cursor-actions button { flex: 1 1 100%; } }
+
+@media (prefers-reduced-motion: reduce) { .site-cursor { transition: none; } }

@@ -332,6 +332,7 @@
 
   async function ensureClient() {
     if (client) return true;
+    if (window.CartasRealtime) { client = await window.CartasRealtime.get(); return Boolean(client); }
     if (!(window.supabase && typeof window.supabase.createClient === "function")) {
       if (libraryFailed || !await loadFallbackLibrary()) { libraryFailed = true; return false; }
     }

@@ -185,6 +185,7 @@
 
     async function ensureClient() {
       if (client) return true;
+      if (root.CartasRealtime) { client = await root.CartasRealtime.get(); return Boolean(client); }
       if (!(root.supabase && typeof root.supabase.createClient === "function")) {
         if (libraryFailed || !await loadFallbackLibrary()) {
           libraryFailed = true;
