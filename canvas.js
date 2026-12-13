@@ -445,8 +445,8 @@
         renderStatus();
       } else if (event.kind === "retry") {
         showFeedback(event.rateLimited
-          ? "Muitos traços em pouco tempo. Eles serão enviados em instantes."
-          : "Sem conexão com o servidor. Seus traços serão enviados quando voltar.");
+          ? "Quanto traço de uma vez! Eles chegam ao mural em instantes."
+          : "Sem conexão agora. Seus traços ficam guardados e vão pro mural quando a internet voltar.");
       }
     }
   });

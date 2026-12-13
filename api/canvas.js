@@ -32,7 +32,7 @@ async function allowCanvasWrite(request, response) {
   const clientIp = getClientIp(request);
   if (!clientIp) {
     console.error("Canvas write could not determine the client IP for rate limiting.");
-    response.status(503).json({ error: "Não foi possível salvar agora. Tente novamente." });
+    response.status(503).json({ error: "Não deu pra salvar agora. Tenta de novo." });
     return false;
   }
 
@@ -43,7 +43,7 @@ async function allowCanvasWrite(request, response) {
   });
   if (!allowed) {
     response.setHeader("Retry-After", "60");
-    response.status(429).json({ error: "Muitos traços em pouco tempo. Aguarde um momento." });
+    response.status(429).json({ error: "Quanto traço de uma vez! Espera um instante." });
     return false;
   }
   return true;
@@ -96,7 +96,7 @@ module.exports = async function handler(request, response) {
       return response.status(200).json({ action: rows[0] });
     } catch (error) {
       console.error("DELETE /api/canvas failed:", error);
-      return response.status(500).json({ error: "Não foi possível desfazer a ação." });
+      return response.status(500).json({ error: "Não deu pra desfazer agora." });
     }
   }
 
@@ -154,6 +154,6 @@ module.exports = async function handler(request, response) {
     return response.status(200).json({ stroke: existing[0] });
   } catch (error) {
     console.error("POST /api/canvas failed:", error);
-    return response.status(500).json({ error: "Não foi possível salvar o traço." });
+    return response.status(500).json({ error: "Não deu pra salvar esse traço." });
   }
 };

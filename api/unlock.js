@@ -53,14 +53,14 @@ module.exports = async function handler(request, response) {
 
   const { personId, answer } = request.body || {};
   if (typeof personId !== "string" || personId.length > 80 || typeof answer !== "string" || answer.length > 120 || !answer.trim()) {
-    return response.status(400).json({ error: "Envie uma carta e uma resposta válidas." });
+    return response.status(400).json({ error: "Escolha uma carta e escreva a resposta." });
   }
 
   const forwardedFor = request.headers["x-forwarded-for"];
   const clientIp = typeof forwardedFor === "string" ? forwardedFor.split(",").pop().trim() : request.headers["x-real-ip"];
   if (!clientIp || !clientIp.trim()) {
     console.error("POST /api/unlock could not determine the client IP for rate limiting.");
-    return response.status(503).json({ error: "Não foi possível verificar agora. Tente novamente." });
+    return response.status(503).json({ error: "Não deu pra conferir agora. Tenta de novo daqui a pouco." });
   }
 
   try {
@@ -71,7 +71,7 @@ module.exports = async function handler(request, response) {
     });
     if (!allowed) {
       response.setHeader("Retry-After", "600");
-      return response.status(429).json({ error: "Muitas tentativas. Aguarde alguns minutos e tente novamente." });
+      return response.status(429).json({ error: "Calma, foram muitas tentativas. Espera uns minutinhos e tenta de novo." });
     }
 
     const query = new URLSearchParams({
@@ -82,13 +82,13 @@ module.exports = async function handler(request, response) {
     });
     const rows = await supabaseRequest("cards?" + query.toString());
     const card = rows[0];
-    if (!card) return response.status(404).json({ error: "Carta não encontrada." });
+    if (!card) return response.status(404).json({ error: "Não achei essa carta." });
     if (!answerMatches(answer, card.answers, card.typo_tolerance)) {
-      return response.status(401).json({ error: "Quase… tente lembrar de mais um detalhe." });
+      return response.status(401).json({ error: "Quase… tenta lembrar de mais um detalhe." });
     }
     return response.status(200).json({ letter: card.letter });
   } catch (error) {
     console.error("POST /api/unlock failed:", error);
-    return response.status(500).json({ error: "Não foi possível verificar agora. Tente novamente." });
+    return response.status(500).json({ error: "Não deu pra conferir agora. Tenta de novo daqui a pouco." });
   }
 };

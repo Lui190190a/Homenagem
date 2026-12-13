@@ -28,6 +28,6 @@ module.exports = async function handler(request, response) {
     return response.status(200).json({ people });
   } catch (error) {
     console.error("GET /api/cards failed:", error);
-    return response.status(500).json({ error: "Não foi possível carregar as cartas." });
+    return response.status(500).json({ error: "Não deu pra carregar as cartas agora." });
   }
 };
