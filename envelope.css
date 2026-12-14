@@ -53,6 +53,7 @@
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-06"] { --env-tone: #3a2f63; --env-accent: #ffd36e; }
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-05"] { --env-tone: #3e2f50; --env-accent: #f5a27d; }
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-07"] { --env-tone: #33406e; --env-accent: #f2c879; }
+:is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-08"] { --env-tone: #4b3a2f; --env-accent: #a7d9ae; }
 
 /* Vincos do bolso: das pontas de baixo até o bico da aba. */
 .env-folds {
@@ -272,12 +273,16 @@
   --pattern-size: 26px 26px, 26px 26px;
   --pattern-pos: 0 0, 13px 13px;
 }
-/* Presente e carinho: bolinhas */
+/* Lucas: música, fotos e natureza. Papel kraft com pauta de música e folhas espalhadas. */
 .person-card.envelope[data-person-id="pessoa-08"] {
-  --paper: #f8cbd6; --paper-deep: #f0a9bb;
-  --pattern: radial-gradient(rgba(229, 130, 106, .5) 4px, transparent 5px);
-  --pattern-size: 30px 30px;
+  --paper: #ecdcbc; --paper-deep: #dcc597;
+  --pattern:
+    linear-gradient(0deg, transparent 0 8px, rgba(37, 31, 51, .2) 8px 9.5px, transparent 9.5px 16px, rgba(37, 31, 51, .2) 16px 17.5px, transparent 17.5px 24px, rgba(37, 31, 51, .2) 24px 25.5px, transparent 25.5px 32px, rgba(37, 31, 51, .2) 32px 33.5px, transparent 33.5px 40px, rgba(37, 31, 51, .2) 40px 41.5px, transparent 41.5px),
+    radial-gradient(ellipse 9px 4px at 20% 30%, #7fb08a 0 100%, transparent 100%),
+    radial-gradient(ellipse 9px 4px at 74% 62%, #9cc79a 0 100%, transparent 100%),
+    radial-gradient(ellipse 7px 3px at 46% 84%, #7fb08a 0 100%, transparent 100%);
+  --pattern-size: 100% 56px, 130px 90px, 150px 110px, 110px 70px;
+  --pattern-pos: 0 0, 0 0, 0 0, 0 0;
 }
-
 /* Faixa decorativa na base: sobe os selos para não encostar nela. */
 .person-card.envelope:is([data-person-id="arcade"], [data-person-id="pessoa-04"], [data-person-id="pessoa-05"]) :is(.env-stamps, .env-open) { bottom: 30px; }
