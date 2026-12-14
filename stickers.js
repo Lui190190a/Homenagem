@@ -6,6 +6,9 @@
   const SIZE = { width: 900, height: 620 };
   const MAX_UPLOAD = 40 * 1024 * 1024;
   const MAX_EXPORT = 2048;
+  const MAX_SIDE = 2048;          // fotos maiores são reduzidas ao abrir (a figurinha nunca precisa de mais)
+  const SITE_EXPORT = 800;        // tamanho do PNG leve para o site
+  const HISTORY_CHARS = 60e6;     // limite de memória do desfazer, por figurinha
   const HISTORY_LIMIT = 8;
 
   let items = [];
@@ -198,12 +201,26 @@
     }
     const reader = new FileReader();
     reader.onload = () => {
-      const image = new Image();
-      image.onload = () => {
+      const first = new Image();
+      first.onload = async () => {
+        let image = first;
+        let data = reader.result;
+        if (Math.max(first.naturalWidth, first.naturalHeight) > MAX_SIDE) {
+          // Foto grande: reduz uma vez, aqui. Gasta bem menos memória e não perde nada que apareça no site.
+          const ratio = MAX_SIDE / Math.max(first.naturalWidth, first.naturalHeight);
+          const small = document.createElement('canvas');
+          small.width = Math.round(first.naturalWidth * ratio);
+          small.height = Math.round(first.naturalHeight * ratio);
+          const smallContext = small.getContext('2d');
+          smallContext.imageSmoothingQuality = 'high';
+          smallContext.drawImage(first, 0, 0, small.width, small.height);
+          data = small.toDataURL(file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.92);
+          try { image = await loadImage(data); } catch (error) { image = first; data = reader.result; }
+        }
         const factor = Math.min(1, 620 / image.width, 470 / image.height);
         const item = {
           id: makeId(), name: file.name.replace(/\.[^.]+$/, ''), img: image, originalImg: image,
-          url: reader.result, source: reader.result, baseW: image.width * factor, baseH: image.height * factor,
+          url: data, source: data, baseW: image.width * factor, baseH: image.height * factor,
           x: SIZE.width / 2, y: SIZE.height / 2, scale: 1, rotation: 0, flip: false,
           outline: 10, outlineColor: '#ffffff', shadow: 0, brushSize: 24,
           bgColor: null, revision: 0, undoHistory: [], redoHistory: [],
@@ -215,8 +232,8 @@
         scheduleSave();
         announce('Imagem adicionada.');
       };
-      image.onerror = () => announce('Não foi possível abrir esta imagem.');
-      image.src = reader.result;
+      first.onerror = () => announce('Não foi possível abrir esta imagem.');
+      first.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
@@ -270,7 +287,8 @@
   function beginHistory(item) {
     const canvas = imageCanvas(item);
     item.undoHistory.push(canvas.toDataURL('image/png'));
-    if (item.undoHistory.length > HISTORY_LIMIT) item.undoHistory.shift();
+    while (item.undoHistory.length > HISTORY_LIMIT
+      || (item.undoHistory.length > 1 && item.undoHistory.reduce((sum, entry) => sum + entry.length, 0) > HISTORY_CHARS)) item.undoHistory.shift();
     item.redoHistory = [];
   }
 
@@ -563,7 +581,7 @@
   };
   $('fitView').onclick = () => { zoom = 1; pan = { x: 0, y: 0 }; updateView(); };
 
-  function exportSticker(item) {
+  function exportSticker(item, maxExport = MAX_EXPORT) {
     const sourceWidth = item.originalImg.naturalWidth;
     const sourceHeight = item.originalImg.naturalHeight;
     const radians = (item.rotation * Math.PI) / 180;
@@ -571,7 +589,7 @@
     const rawHeight = sourceHeight * item.scale;
     const rotatedWidth = Math.abs(rawWidth * Math.cos(radians)) + Math.abs(rawHeight * Math.sin(radians));
     const rotatedHeight = Math.abs(rawHeight * Math.cos(radians)) + Math.abs(rawWidth * Math.sin(radians));
-    const outputScale = Math.min(1, MAX_EXPORT / Math.max(rotatedWidth, rotatedHeight));
+    const outputScale = Math.min(1, maxExport / Math.max(rotatedWidth, rotatedHeight));
     let width = rawWidth * outputScale;
     let height = rawHeight * outputScale;
     let border = item.outline * (width / (item.baseW * item.scale));
@@ -579,7 +597,7 @@
     let margin = border + shadow + 14;
     let outWidth = Math.ceil(Math.abs(width * Math.cos(radians)) + Math.abs(height * Math.sin(radians)) + margin * 2);
     let outHeight = Math.ceil(Math.abs(height * Math.cos(radians)) + Math.abs(width * Math.sin(radians)) + margin * 2);
-    const finalScale = Math.min(1, MAX_EXPORT / Math.max(outWidth, outHeight));
+    const finalScale = Math.min(1, maxExport / Math.max(outWidth, outHeight));
     width *= finalScale;
     height *= finalScale;
     border *= finalScale;
@@ -612,22 +630,24 @@
     return out;
   }
 
-  $('exportPng').onclick = () => {
+  function downloadSticker(maxExport, suffix) {
     const item = current();
     if (!item) { announce('Selecione uma figurinha para baixar.'); return; }
-    const output = exportSticker(item);
+    const output = exportSticker(item, maxExport);
     const link = document.createElement('a');
-    link.download = `${item.name || 'figurinha'}.png`;
+    link.download = `${item.name || 'figurinha'}${suffix}.png`;
     link.href = output.toDataURL('image/png');
     link.click();
     announce(`PNG transparente pronto · ${output.width} × ${output.height} px.`);
-  };
+  }
+  $('exportPng').onclick = () => downloadSticker(MAX_EXPORT, '');
+  $('exportLight').onclick = () => downloadSticker(SITE_EXPORT, '-site');
 
   function projectObject() {
     return {
       format: 'oficina-figurinhas', version: 1, selected: selectedId,
       items: items.map((item) => ({
-        id: item.id, name: item.name, url: item.url, source: item.source,
+        id: item.id, name: item.name, url: item.url, source: item.source === item.url ? undefined : item.source,
         baseW: item.baseW, baseH: item.baseH, x: item.x, y: item.y,
         scale: item.scale, rotation: item.rotation, flip: item.flip,
         outline: item.outline, outlineColor: item.outlineColor, shadow: item.shadow,
@@ -657,7 +677,7 @@
         const project = JSON.parse(await file.text());
         if (project.format !== 'oficina-figurinhas' || !Array.isArray(project.items)) throw new Error('invalid');
         items = await Promise.all(project.items.map(async (entry) => ({
-          ...entry,
+          ...entry, source: entry.source || entry.url,
           img: await loadImage(entry.url),
           originalImg: await loadImage(entry.source || entry.url),
           revision: 0, undoHistory: [], redoHistory: [], brushSize: entry.brushSize || 24,
@@ -714,7 +734,7 @@
       });
       if (!draft?.items?.length || userStarted) return;
       const recovered = await Promise.all(draft.items.map(async (entry) => ({
-        ...entry,
+        ...entry, source: entry.source || entry.url,
         img: await loadImage(entry.url),
         originalImg: await loadImage(entry.source || entry.url),
         revision: 0, undoHistory: [], redoHistory: [], brushSize: entry.brushSize || 24,

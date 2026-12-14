@@ -90,3 +90,6 @@ Na página das cartas e no mural, quem quiser pode aparecer para os outros: na p
 - O editor refaz as imagens apenas quando algo muda nelas; mensagens de chat, cursores e avisos não mexem nas figurinhas.
 - A ordem de empilhamento de cada figurinha é a seguinte no mesmo alvo e camada, limitada a 20 (limite da API).
 - A API confere se a figurinha, a pessoa e o arquivo no Storage existem antes de salvar.
+- Na página inicial, cada figurinha fica presa a uma parte da página (abertura, cartas ou rodapé; coluna `anchor`), com y em % da altura dessa parte. Assim ela acompanha o conteúdo em telas diferentes. Figurinhas antigas sem `anchor` seguem a regra anterior e passam a ter `anchor` na primeira vez que são movidas.
+- O editor tem "Apagar figurinha guardada" (apaga o registro, as posições e o arquivo do Storage).
+- A oficina reduz fotos para no máximo 2048 px ao abrir, limita a memória do desfazer e tem "PNG leve para o site" (800 px).

@@ -76,24 +76,54 @@
     return result;
   }
 
-  // As posições da home até 30% pertencem à composição do topo.
-  // Guardamos a altura como fração da hero (multiplicada por 30 para manter o formato atual da API).
-  function isHomeHeroPlacement(item) {
-    return item.targetType === "home" && item.y <= 30;
+  // Na página inicial a figurinha fica presa a uma parte da página (abertura, cartas ou rodapé),
+  // com x em % da largura da página e y em % da altura dessa parte. Assim ela acompanha o conteúdo
+  // quando a tela muda de tamanho. Figurinhas antigas (sem parte) seguem a regra de antes:
+  // y até 30 = fração da abertura (multiplicada por 30), acima disso = % da altura da página.
+  const HOME_ANCHORS = { hero: "#homeView .hero-grid", roster: "#homeView .roster-section", footer: "#homeView .home-footer" };
+  const anchorElement = (name) => (HOME_ANCHORS[name] ? document.querySelector(HOME_ANCHORS[name]) : null);
+
+  /** Qual parte da página está sob esta altura (ou a mais próxima). */
+  function anchorAt(clientY) {
+    let best = null;
+    for (const name of Object.keys(HOME_ANCHORS)) {
+      const rect = anchorElement(name)?.getBoundingClientRect();
+      if (!rect || !rect.height) continue;
+      const distance = clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0;
+      if (!best || distance < best.distance) best = { name, rect, distance };
+    }
+    return best;
   }
+
+  /** Atualiza item.anchor e item.y a partir de uma altura da tela. */
+  function setHomeAnchor(item, clientY) {
+    const found = anchorAt(clientY);
+    if (!found) return false;
+    item.anchor = found.name;
+    item.y = Math.max(0, Math.min(100, (clientY - found.rect.top) / found.rect.height * 100));
+    return true;
+  }
+
+  const isHomeHeroPlacement = (item) => item.targetType === "home" && !item.anchor && item.y <= 30;
+  const compactScreen = () => window.matchMedia("(max-width: 850px)").matches;
 
   function applyPlacementGeometry(image, item, host) {
     const hostRect = host.getBoundingClientRect();
-    if (isHomeHeroPlacement(item)) {
-      const hero = document.querySelector("#homeView .hero-grid");
-      const heroRect = hero?.getBoundingClientRect();
-      if (heroRect && hostRect.width && heroRect.height) {
+    if (item.targetType === "home" && hostRect.width) {
+      const name = item.anchor || (isHomeHeroPlacement(item) ? "hero" : null);
+      const section = name ? anchorElement(name) : null;
+      const sectionRect = section?.getBoundingClientRect();
+      if (sectionRect && sectionRect.height) {
+        const fraction = item.anchor ? item.y / 100 : item.y / 30;
         image.style.left = item.x + "%";
-        image.style.top = (heroRect.top - hostRect.top + heroRect.height * item.y / 30) + "px";
-        if (window.matchMedia("(max-width: 850px)").matches) {
-          const art = hero.querySelector(".hero-art");
+        image.style.top = (sectionRect.top - hostRect.top + sectionRect.height * fraction) + "px";
+        if (name === "hero" && compactScreen()) {
+          const art = section.querySelector(".hero-art");
           const artWidth = art?.getBoundingClientRect().width || hostRect.width;
           image.style.width = Math.min(hostRect.width * 0.46, artWidth * item.width / 100 * 4) + "px";
+        } else if (compactScreen()) {
+          // No celular a página é estreita: sem isso uma figurinha de 12% some.
+          image.style.width = Math.min(hostRect.width * 0.46, hostRect.width * item.width / 100 * 1.5) + "px";
         } else {
           image.style.width = item.width + "%";
         }
@@ -124,7 +154,7 @@
     for (const [key, host] of targetMap) {
       const items = byHost.get(key) || [];
       // Se nada mudou nesta camada, só reposiciona (tamanho de tela) em vez de recriar as imagens.
-      const signature = items.map((item) => [item.id, item.url, item.x, item.y, item.width, item.rotation, item.zIndex, item.layer, item.id === selectedId].join("|")).join(";") + (editorAuthenticated ? "#e" : "");
+      const signature = items.map((item) => [item.id, item.url, item.x, item.y, item.width, item.rotation, item.zIndex, item.layer, item.anchor || "", item.id === selectedId].join("|")).join(";") + (editorAuthenticated ? "#e" : "");
       if (host.dataset.signature === signature && host.childElementCount === items.length + (items.some((item) => item.id === selectedId) && editorAuthenticated ? 1 : 0)) {
         for (const image of host.querySelectorAll(".site-sticker")) {
           const item = items.find((entry) => entry.id === image.dataset.placementId);
@@ -216,7 +246,7 @@
       + '<label class="editor-size">Tamanho <span id="editorWidthText">24%</span><input id="editorWidth" type="range" min="2" max="80" value="24"></label>'
       + '<label class="editor-size">Rotação <span id="editorRotationText">0°</span><input id="editorRotation" type="range" min="-180" max="180" step="1" value="0"></label></div>'
       + '<div class="editor-actions"><label class="editor-upload">Adicionar PNG<input id="editorFile" type="file" accept="image/png"></label>'
-      + '<button type="button" id="editorPlace">Colar no local</button><button type="button" id="editorDelete" disabled>Remover selecionada</button><span id="editorStatus" role="status"></span></div>';
+      + '<button type="button" id="editorPlace">Colar no local</button><button type="button" id="editorDelete" disabled>Remover selecionada</button><button type="button" id="editorAssetDelete">Apagar figurinha guardada</button><span id="editorStatus" role="status"></span></div>';
     document.body.append(dock);
     document.querySelector("#editorExit").onclick = logout;
     document.querySelector("#editorType").onchange = () => {
@@ -246,6 +276,7 @@
     };
     document.querySelector("#editorPlace").onclick = placeAsset;
     document.querySelector("#editorDelete").onclick = removePlacement;
+    document.querySelector("#editorAssetDelete").onclick = removeAsset;
     document.querySelector("#editorFile").onchange = uploadAsset;
     fillPeople();
     syncDock();
@@ -368,12 +399,11 @@
       targetType: currentType,
       personId: currentType === "home" ? null : currentPerson,
       layer: currentLayer, x: (event.clientX - rect.left) / rect.width * 100,
-      y: currentType === "home"
-        ? Math.max(0, Math.min(30, (event.clientY - (document.querySelector("#homeView .hero-grid")?.getBoundingClientRect().top ?? rect.top))
-          / (document.querySelector("#homeView .hero-grid")?.getBoundingClientRect().height || rect.height) * 30))
-        : (event.clientY - rect.top) / rect.height * 100,
+      anchor: null,
+      y: (event.clientY - rect.top) / rect.height * 100,
       width: currentWidth, rotation: currentRotation, zIndex: nextZIndex(currentType, currentType === "home" ? null : currentPerson, currentLayer)
     };
+    if (currentType === "home") setHomeAnchor(item, event.clientY);
     placements.push(item);
     selectedId = item.id;
     renderDecorations();
@@ -448,18 +478,14 @@
     const move = (nextEvent) => {
       if (!rect.width || !rect.height) return;
       const nextX = Math.max(0, Math.min(100, (nextEvent.clientX - rect.left) / rect.width * 100));
-      let nextY;
-      if (isHomeHeroPlacement(item)) {
-        const hero = document.querySelector("#homeView .hero-grid");
-        const heroRect = hero?.getBoundingClientRect();
-        if (!heroRect?.height) return;
-        nextY = Math.max(0, Math.min(30, (nextEvent.clientY - heroRect.top) / heroRect.height * 30));
-      } else {
-        nextY = Math.max(0, Math.min(100, (nextEvent.clientY - rect.top) / rect.height * 100));
-      }
-      moved ||= Math.abs(nextX - item.x) > 0.02 || Math.abs(nextY - item.y) > 0.02;
+      const before = { x: item.x, y: item.y, anchor: item.anchor };
       item.x = nextX;
-      item.y = nextY;
+      if (item.targetType === "home") {
+        if (!setHomeAnchor(item, nextEvent.clientY)) return;
+      } else {
+        item.y = Math.max(0, Math.min(100, (nextEvent.clientY - rect.top) / rect.height * 100));
+      }
+      moved ||= Math.abs(item.x - before.x) > 0.02 || Math.abs(item.y - before.y) > 0.02 || item.anchor !== before.anchor;
       applyPlacementGeometry(image, item, host);
       const handle = host.querySelector(".site-sticker-rotate");
       if (handle) positionRotateHandle(handle, item, host);
@@ -494,11 +520,11 @@
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(isNew ? {
           action: "placement", assetId: item.assetId, targetType: item.targetType,
-          personId: item.personId, layer: item.layer, x: item.x, y: item.y,
+          personId: item.personId, layer: item.layer, anchor: item.anchor || null, x: item.x, y: item.y,
           width: item.width, rotation: item.rotation, zIndex: item.zIndex
         } : {
           id: item.id, targetType: item.targetType, personId: item.personId,
-          layer: item.layer, x: item.x, y: item.y, width: item.width,
+          layer: item.layer, anchor: item.anchor || null, x: item.x, y: item.y, width: item.width,
           rotation: item.rotation, zIndex: item.zIndex
         })
       });
@@ -530,6 +556,30 @@
       placements = placements.filter((entry) => entry.id !== item.id);
       selectedId = null;
       setStatus("Removida");
+      renderDecorations();
+    } catch (error) { setStatus(error.message); }
+  }
+
+  async function removeAsset() {
+    const id = document.querySelector("#editorAsset")?.value;
+    const asset = assets.find((entry) => entry.id === id);
+    if (!asset) return setStatus("Escolha uma figurinha guardada.");
+    const uses = placements.filter((entry) => entry.assetId === id).length;
+    const warning = uses
+      ? "Apagar \"" + asset.name + "\"? Ela some também dos " + uses + " lugares do site onde está colada."
+      : "Apagar \"" + asset.name + "\"?";
+    if (!window.confirm(warning)) return;
+    try {
+      const response = await fetch("/api/decorations", {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assetId: id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok && response.status !== 404) throw new Error(data.error || "Não foi possível apagar.");
+      assets = assets.filter((entry) => entry.id !== id);
+      placements = placements.filter((entry) => entry.assetId !== id);
+      if (selectedId && !placements.some((entry) => entry.id === selectedId)) selectedId = null;
+      setStatus("Figurinha apagada");
       renderDecorations();
     } catch (error) { setStatus(error.message); }
   }

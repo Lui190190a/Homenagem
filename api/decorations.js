@@ -16,6 +16,11 @@ function validName(value) {
   return typeof value === "string" && value.trim().length > 0 && value.trim().length <= 80;
 }
 
+function validAnchor(input) {
+  if (input.anchor === undefined || input.anchor === null) return true;
+  return input.targetType === "home" && ["hero", "roster", "footer"].includes(input.anchor);
+}
+
 function validTarget(type, personId) {
   if (!["home", "envelope", "gate", "letter"].includes(type)) return false;
   if (type === "home") return personId === null;
@@ -25,6 +30,7 @@ function validTarget(type, personId) {
 function validPlacement(input) {
   return validTarget(input.targetType, input.personId)
     && ["behind", "front"].includes(input.layer)
+    && validAnchor(input)
     && Number.isFinite(input.x) && input.x >= 0 && input.x <= 100
     && Number.isFinite(input.y) && input.y >= 0 && input.y <= 100
     && Number.isFinite(input.width) && input.width >= 1 && input.width <= 100
@@ -70,7 +76,7 @@ module.exports = async function handler(request, response) {
       response.setHeader("Cache-Control", editorView ? "no-store" : "public, max-age=0, s-maxage=20, stale-while-revalidate=120");
       const [assets, placements] = await Promise.all([
         supabaseRequest("site_sticker_assets?select=id,name,object_path,created_at&order=created_at.desc"),
-        supabaseRequest("site_sticker_placements?select=id,asset_id,target_type,person_id,layer,x,y,width,rotation,z_index&order=z_index.asc,created_at.asc")
+        supabaseRequest("site_sticker_placements?select=id,asset_id,target_type,person_id,layer,anchor,x,y,width,rotation,z_index&order=z_index.asc,created_at.asc")
       ]);
       const assetMap = new Map(assets.map((asset) => [asset.id, asset]));
       return response.status(200).json({
@@ -85,6 +91,7 @@ module.exports = async function handler(request, response) {
             targetType: placement.target_type,
             personId: placement.person_id,
             layer: placement.layer,
+            anchor: placement.anchor || null,
             x: Number(placement.x),
             y: Number(placement.y),
             width: Number(placement.width),
@@ -139,6 +146,7 @@ module.exports = async function handler(request, response) {
           target_type: input.targetType,
           person_id: input.personId,
           layer: input.layer,
+          anchor: input.anchor || null,
           x: input.x,
           y: input.y,
           width: input.width,
@@ -159,12 +167,31 @@ module.exports = async function handler(request, response) {
         headers: { Prefer: "return=representation" },
         body: JSON.stringify({
           target_type: input.targetType, person_id: input.personId,
-          layer: input.layer, x: input.x, y: input.y,
+          layer: input.layer, anchor: input.anchor || null, x: input.x, y: input.y,
           width: input.width, rotation: input.rotation, z_index: input.zIndex
         })
       });
       if (!Array.isArray(updated) || !updated.length) return response.status(404).json({ error: "Essa figurinha não está mais no site." });
       return response.status(200).json({ saved: true });
+    }
+
+    if (request.method === "DELETE" && input.assetId !== undefined) {
+      // Apaga uma figurinha guardada: as posições dela somem junto (ON DELETE CASCADE) e o arquivo sai do Storage.
+      if (!validId(input.assetId)) return response.status(400).json({ error: "Figurinha inválida." });
+      const found = await supabaseRequest("site_sticker_assets?select=id,object_path&id=eq." + encodeURIComponent(input.assetId));
+      if (!Array.isArray(found) || !found.length) return response.status(404).json({ error: "Essa figurinha já foi apagada." });
+      await supabaseRequest("site_sticker_assets?id=eq." + encodeURIComponent(input.assetId), {
+        method: "DELETE",
+        headers: { Prefer: "return=representation" }
+      });
+      try {
+        const base = process.env.SUPABASE_URL.replace(/\/+$/, "");
+        const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        await fetch(base + "/storage/v1/object/site-stickers/" + found[0].object_path.split("/").map(encodeURIComponent).join("/"), {
+          method: "DELETE", headers: { apikey: key, Authorization: "Bearer " + key }
+        });
+      } catch (error) { console.error("Storage cleanup failed:", error); }
+      return response.status(200).json({ removed: true });
     }
 
     if (request.method === "DELETE") {

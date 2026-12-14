@@ -7,3 +7,26 @@
     @media(max-width:650px){.footer-note{display:grid;gap:5px}.stage-actions{gap:4px}.stage-actions button{padding:6px 7px;font-size:10px}.history-button{width:28px;padding:5px!important;font-size:15px!important}}
     .upload-box{display:flex;align-items:center;gap:10px;text-align:left}.upload-copy{min-width:0;flex:1}.upload-box strong{margin:0}
 
+
+/* Tema caderno: combina a oficina com o resto do site (papel quadriculado, tinta roxa, grafite). */
+:root{color-scheme:light;--bg:#f3f1f6;--panel:#fffdf8;--panel2:#fffdf8;--line:rgba(37,31,51,.2);--text:#251f33;--muted:#5d566b;--lime:#4a3aa7;--mint:#4a3aa7;--danger:#8c302b}
+body{background-color:var(--bg);background-image:linear-gradient(rgba(120,104,168,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(120,104,168,.13) 1px,transparent 1px);background-size:32px 32px}
+.topbar{background:#fffdf8;border-bottom:2px solid #251f33}
+.brand-mark{border-color:#251f33;color:#251f33;background:#f5c08f}
+.sidebar,.inspector{background:#fffdf8}.sidebar{border-right:2px solid #251f33}.inspector{border-left:2px solid #251f33}
+.stage-wrap{background:transparent}.stage-toolbar,.footer-note{border-color:rgba(37,31,51,.2)}
+.upload-box{background:#fff;border-color:#251f33}.upload-box:hover{background:#fbe9d6;border-color:#251f33}
+.primary{background:#f5c08f;color:#251f33;border:2px solid #251f33;box-shadow:3px 3px 0 #251f33}.primary:hover{background:#f7cda5}
+.secondary{background:#fff;color:#251f33;border:2px solid #251f33}.secondary:hover,.quiet:hover{background:#fbe9d6}
+.quiet{color:#251f33;border-color:rgba(37,31,51,.35)}
+.layer-item{background:#fff;border-color:rgba(37,31,51,.25);color:#251f33}.layer-item.selected{background:#fbe9d6;border-color:#251f33}
+.thumb{background-color:#e8e5ee;background-image:linear-gradient(45deg,#d6d2e0 25%,transparent 25%),linear-gradient(-45deg,#d6d2e0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#d6d2e0 75%),linear-gradient(-45deg,transparent 75%,#d6d2e0 75%)}
+.canvas-shell{border:2px solid #251f33;box-shadow:6px 6px 0 #251f33;border-radius:2px}
+.stage-hint{background:#251f33e6;color:#fff}
+.prop-row label,.prop-row span{color:#251f33}
+.remove-bg{background:#fff;border:2px solid #251f33;color:#251f33}.remove-bg.active{background:#fbe9d6;color:#4a3aa7}
+.cut-tools .is-selected{background:#4a3aa7;border-color:#251f33;color:#fff}
+.footer-note span:last-child,.status{color:#4a3aa7}
+.empty-layers{border-color:rgba(37,31,51,.3)}
+input[type=number],.small-select{background:#fff;color:#251f33}
+.cut-tools button{padding:8px 2px;font-size:12px}
