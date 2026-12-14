@@ -52,6 +52,7 @@
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-04"] { --env-tone: #43324f; --env-accent: #f2b595; }
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-06"] { --env-tone: #3a2f63; --env-accent: #ffd36e; }
 :is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-05"] { --env-tone: #3e2f50; --env-accent: #f5a27d; }
+:is(.person-card.envelope, .gate-view, .letter-view)[data-person-id="pessoa-07"] { --env-tone: #33406e; --env-accent: #f2c879; }
 
 /* Vincos do bolso: das pontas de baixo até o bico da aba. */
 .env-folds {
@@ -262,19 +263,14 @@
   --pattern-size: 100% 100%, 10px 10px, auto;
   --pattern-pos: 0 0, 0 0, 0 0;
 }
-/* Céu, estrelas e constelações */
+/* Samuel: animes, jogos e fé. Losangos de vitral, que também parecem pixels de fase de jogo. */
 .person-card.envelope[data-person-id="pessoa-07"] {
-  --paper: #cfcaf4; --paper-deep: #b5aeea;
+  --paper: #d9d3f6; --paper-deep: #bfb5ee;
   --pattern:
-    radial-gradient(circle at 12% 70%, var(--grafite) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 26% 88%, var(--grafite) 0 2px, transparent 2.5px),
-    radial-gradient(circle at 40% 76%, var(--margem) 0 3px, transparent 3.5px),
-    radial-gradient(circle at 63% 92%, var(--grafite) 0 2px, transparent 2.5px),
-    radial-gradient(circle at 80% 66%, var(--grafite) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 91% 86%, var(--margem) 0 3px, transparent 3.5px),
-    radial-gradient(circle at 5% 90%, var(--margem) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 52% 82%, var(--grafite) 0 1.5px, transparent 2px),
-    radial-gradient(circle at 71% 78%, var(--grafite) 0 1.5px, transparent 2px);
+    linear-gradient(45deg, rgba(74, 58, 167, .17) 25%, transparent 25% 75%, rgba(74, 58, 167, .17) 75%),
+    linear-gradient(45deg, rgba(74, 58, 167, .17) 25%, transparent 25% 75%, rgba(74, 58, 167, .17) 75%);
+  --pattern-size: 26px 26px, 26px 26px;
+  --pattern-pos: 0 0, 13px 13px;
 }
 /* Presente e carinho: bolinhas */
 .person-card.envelope[data-person-id="pessoa-08"] {
