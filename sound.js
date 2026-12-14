@@ -142,8 +142,15 @@
     return node;
   }
 
-  async function ensurePlayer(song) {
-    if (player) return player;
+  let readyPromise = null;
+  let lastError = 0;
+
+  function ensurePlayer(song) {
+    if (!readyPromise) readyPromise = buildPlayer(song).catch((error) => { readyPromise = null; player = null; playerReady = false; throw error; });
+    return readyPromise;
+  }
+
+  async function buildPlayer(song) {
     const YT = await loadApi();
     holder();
     return new Promise((resolve) => {
@@ -153,9 +160,14 @@
         videoId: song.youtubeId,
         playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, modestbranding: 1, start: song.start || 0, origin: location.origin },
         events: {
-          onReady: () => { playerReady = true; resolve(player); if (wantPlay) startPlayback(); },
-          onStateChange: (event) => { if (event.data === 0) nextSong(); updateButtons(); },
-          onError: () => nextSong(true)
+          onReady: () => { playerReady = true; resolve(player); if (wantPlay) { startPlayback(); if (revealed) fadeIn(); } },
+          onStateChange: (event) => {
+            if (event.data === 0) nextSong();
+            // Tocou mesmo, mas ainda no mudo depois da carta abrir: tira o mudo.
+            if (event.data === 1) { lastError = 0; if (revealed && enabled) { try { if (player.isMuted()) fadeIn(); } catch (error) { /* ignora */ } } }
+            updateButtons();
+          },
+          onError: (event) => { lastError = event && event.data ? event.data : -1; nextSong(true); updateButtons(); }
         }
       });
     });
@@ -246,7 +258,7 @@
     const hasMusic = songs.length > 0;
     const isPlaying = on && hasMusic && playing();
     dock.dataset.state = !on ? "off" : isPlaying ? "playing" : hasMusic && revealed ? "tap" : "idle";
-    toggle.querySelector(".sound-label").textContent = !on ? "Som desligado" : isPlaying ? "Tocando" : hasMusic && revealed ? "Tocar música" : "Som ligado";
+    toggle.querySelector(".sound-label").textContent = !on ? "Som desligado" : isPlaying ? "Tocando" : lastError && hasMusic && revealed ? "Vídeo bloqueado" : hasMusic && revealed ? "Tocar música" : "Som ligado";
     toggle.setAttribute("aria-pressed", String(on));
     toggle.setAttribute("aria-label", !on ? "Ligar o som" : hasMusic && revealed && !isPlaying ? "Tocar a música" : "Desligar o som");
     skip.hidden = !(on && songs.length > 1 && revealed);
