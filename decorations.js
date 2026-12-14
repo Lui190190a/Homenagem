@@ -382,9 +382,33 @@
     const assetId = document.querySelector("#editorAsset")?.value;
     if (!assetId) return setStatus("Adicione ou escolha uma figurinha primeiro.");
     const target = event.currentTarget;
+    // Use the target actually clicked. For the letter and gate, the open view is
+    // the source of truth for the person, since the dock can still show another one.
+    let targetType = currentType;
+    let personId = currentType === "home" ? null : currentPerson;
+    if (target.matches(".person-card.envelope")) {
+      targetType = "envelope";
+      personId = target.dataset.personId;
+    } else if (target.id === "notebookPaper") {
+      targetType = "letter";
+      personId = views.letter.dataset.personId || null;
+    } else if (target.matches(".gate-sheet")) {
+      targetType = "gate";
+      personId = views.gate.dataset.personId || null;
+    }
+    const targetKey = keyFor(targetType, personId);
     const host = [...target.children].find((node) => node.classList?.contains("site-sticker-host")
-      && node.dataset.targetKey === currentTargetKey() && node.dataset.layer === currentLayer);
-    if (!host) return;
+      && node.dataset.targetKey === targetKey && node.dataset.layer === currentLayer);
+    if (!host) {
+      setStatus("Não encontrei a folha aberta. Selecione “Carta” e tente de novo.");
+      return;
+    }
+    currentType = targetType;
+    currentPerson = personId;
+    const typeField = document.querySelector("#editorType");
+    if (typeField) typeField.value = currentType;
+    const personField = document.querySelector("#editorPerson");
+    if (personField && currentPerson) personField.value = currentPerson;
     placementArmed = false;
     if (target.matches(".person-card.envelope")) target.dataset.stickerPlacementClick = "true";
     event.preventDefault();
@@ -396,12 +420,12 @@
       assetId,
       name: assets.find((asset) => asset.id === assetId)?.name || "Figurinha",
       url: assets.find((asset) => asset.id === assetId)?.url || "",
-      targetType: currentType,
-      personId: currentType === "home" ? null : currentPerson,
+      targetType,
+      personId,
       layer: currentLayer, x: (event.clientX - rect.left) / rect.width * 100,
       anchor: null,
       y: (event.clientY - rect.top) / rect.height * 100,
-      width: currentWidth, rotation: currentRotation, zIndex: nextZIndex(currentType, currentType === "home" ? null : currentPerson, currentLayer)
+      width: currentWidth, rotation: currentRotation, zIndex: nextZIndex(targetType, personId, currentLayer)
     };
     if (currentType === "home") setHomeAnchor(item, event.clientY);
     placements.push(item);
