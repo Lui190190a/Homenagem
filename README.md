@@ -76,13 +76,13 @@ As mensagens têm até 400 caracteres e o nome tem até 24 (opcional, o mesmo do
 A tabela public.chat_messages só é lida e escrita pela API (service_role); o navegador apenas recebe os broadcasts que o próprio banco emite a cada insert ou delete. Não há campo de autor: o aparelho só lembra, localmente, quais mensagens são dele. Para apagar uma mensagem inadequada, apague a linha em public.chat_messages (Table Editor ou SQL): ela some do chat de todo mundo na hora. A migração supabase/migrations/20261212000000_chat.sql já foi aplicada ao projeto desta homenagem.
 
 ## Cursores da turma pelo site
-Na página das cartas e no mural, quem quiser pode aparecer para os outros: na primeira visita (só em computador, com mouse) abre uma pergunta "Como você quer aparecer?", com o nome (o mesmo do mural e do chat) e as opções "Aparecer" ou "Só olhar". O botão do canto mostra o nome e quantas pessoas estão online, e serve para mudar de ideia.
+Na página das cartas e no mural, quem quiser pode aparecer para os outros: na primeira visita abre uma pergunta "Como você quer aparecer?", com o nome (o mesmo do mural e do chat) e as opções "Aparecer" ou "Só olhar". O botão do canto mostra o nome e quantas pessoas estão online, e serve para mudar de ideia.
 
 - Cada pessoa vê o cursor dos outros com o nome, na mesma página (cartas com cartas, mural com mural). Cursor parado esmaece depois de 3 s e some depois de 30 s.
 - A posição vai pelo canal Realtime `site:cursors` (broadcast + presença) e não é salva em lugar nenhum. Nada é enviado quando a pessoa está sozinha, com a aba escondida, no chat, em diálogos ou sobre o quadro do mural (que já tem os cursores dele).
 - Portão (pergunta) e carta são páginas pessoais: ninguém vê o cursor ali, e nada é enviado de lá.
 - Para cair no mesmo lugar em telas de tamanhos diferentes, o cursor é enviado em relação à parte da página (`data-cursor-anchor`, ou o cartão `data-person-id`) em que está.
-- No celular (toque) não há cursor para enviar; ainda assim dá para ver o dos outros.
+- No celular o cursor é o ponto em que o dedo encosta (ao tocar ou rolar). Cada aba tem o seu identificador, então duas abas do mesmo navegador também se enxergam. O botão do canto mostra o estado: conectando, só você aqui, N online ou sem conexão.
 - `realtime.js` cria uma única conexão Supabase por aba, usada por chat, mural e cursores.
 
 ## Figurinhas do site: notas de manutenção

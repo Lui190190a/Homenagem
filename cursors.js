@@ -17,7 +17,7 @@
 
   const CHANNEL = "site:cursors";
   const NAME_KEY = "cartas-canvas-name"; // o mesmo nome do mural e do chat
-  const OWNER_KEY = "cartas-canvas-owner";
+  const TAB_KEY = "cartas-cursor-tab";   // um identificador por aba: duas abas do mesmo navegador também se enxergam
   const MODE_KEY = "cartas-cursor-mode"; // "on" (aparecer) | "off" (só olhar)
   const SKIP_KEY = "cartas-cursor-skip"; // não perguntar de novo nesta visita
   const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -30,16 +30,16 @@
 
   const page = document.querySelector("#homeView") ? "home" : (document.querySelector("#sharedCanvas") ? "mural" : "site");
   const homeView = document.querySelector("#homeView");
-  const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const touchOnly = !window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   function storageGet(key, area) { try { return (area || localStorage).getItem(key); } catch (error) { return null; } }
   function storageSet(key, value, area) { try { (area || localStorage).setItem(key, value); } catch (error) { /* sem armazenamento */ } }
 
   function ownerId() {
-    const saved = storageGet(OWNER_KEY);
+    const saved = storageGet(TAB_KEY, sessionStorage);
     if (saved && UUID_PATTERN.test(saved)) return saved;
     const created = window.crypto.randomUUID();
-    storageSet(OWNER_KEY, created);
+    storageSet(TAB_KEY, created, sessionStorage);
     return created;
   }
   const me = ownerId();
@@ -173,6 +173,7 @@
   // ---------------------------------------------------------------- Rede
   let channel = null;
   let live = false;
+  let failed = false;
 
   function presenceCount() {
     if (!channel) return 1;
@@ -199,8 +200,8 @@
       .on("broadcast", { event: "POS" }, (message) => onPosition(message && message.payload ? message.payload : message))
       .on("presence", { event: "sync" }, updatePeers)
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") { live = true; syncPresence(); }
-        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { live = false; clearRemotes(); }
+        if (status === "SUBSCRIBED") { live = true; failed = false; syncPresence(); updatePeers(); }
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") { live = false; failed = true; clearRemotes(); renderPill(); }
       });
   }
 
@@ -263,16 +264,26 @@
     send(payload);
   }
 
-  if (fine) {
-    document.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "touch" || mode !== "on") return;
-      pending = { clientX: event.clientX, clientY: event.clientY, target: event.target };
-      if (!timer) timer = setTimeout(flush, Math.max(0, interval() - (performance.now() - lastSent)));
-    }, { passive: true });
-    document.documentElement.addEventListener("mouseleave", sendOff);
-    document.addEventListener("visibilitychange", () => { if (document.hidden) sendOff(); });
-    window.addEventListener("pagehide", sendOff);
+  function queuePosition(clientX, clientY, target) {
+    if (mode !== "on") return;
+    pending = { clientX, clientY, target };
+    if (!timer) timer = setTimeout(flush, Math.max(0, interval() - (performance.now() - lastSent)));
   }
+
+  document.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return; // o toque tem os eventos de toque, abaixo
+    queuePosition(event.clientX, event.clientY, event.target);
+  }, { passive: true });
+  // No celular o cursor é o ponto em que o dedo encosta (enquanto rola ou toca).
+  const onTouch = (event) => {
+    const touch = event.touches && event.touches[0];
+    if (touch) queuePosition(touch.clientX, touch.clientY, event.target);
+  };
+  document.addEventListener("touchstart", onTouch, { passive: true });
+  document.addEventListener("touchmove", onTouch, { passive: true });
+  document.documentElement.addEventListener("mouseleave", sendOff);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) sendOff(); });
+  window.addEventListener("pagehide", sendOff);
 
   // ---------------------------------------------------------------- Pergunta e botão do canto
   let pill = null;
@@ -286,7 +297,7 @@
     pill.style.setProperty("--c", colorOf(me));
     if (mode === "on") {
       text.textContent = name;
-      count.textContent = peers > 1 ? `· ${peers} online` : "";
+      count.textContent = failed ? "· sem conexão" : !live ? "· conectando…" : peers > 1 ? `· ${peers} online` : "· só você aqui";
       pill.setAttribute("aria-label", `Seu cursor aparece para a turma como ${name}. Clique para mudar.`);
     } else {
       text.textContent = "Aparecer pra turma";
@@ -318,7 +329,7 @@
           <button type="button" class="cursor-no" id="cursorNo">Só olhar</button>
           <button type="submit" class="cursor-yes" id="cursorYes">Aparecer</button>
         </div>
-        <p class="cursor-note">Dá pra mudar depois, no botão do canto. Em portão e cartas, ninguém vê o seu cursor.</p>
+        <p class="cursor-note">${touchOnly ? "No celular, o seu cursor aparece onde você encosta o dedo. " : ""}Dá pra mudar depois, no botão do canto. Em portão e cartas, ninguém vê o seu cursor.</p>
       </form>`;
     document.body.appendChild(dialog);
     const input = dialog.querySelector("#cursorName");
@@ -357,9 +368,9 @@
   }
 
   function init() {
-    if (fine) buildUi();
+    buildUi();
     void connect();
-    if (fine && mode === null && storageGet(SKIP_KEY, sessionStorage) !== "1") {
+    if (mode === null && storageGet(SKIP_KEY, sessionStorage) !== "1") {
       // Pergunta uma vez, logo que a página assenta (e só na página das cartas ou no mural).
       setTimeout(() => { if (mode === null && (!homeView || !homeView.hidden)) openDialog(); }, 1200);
     }
