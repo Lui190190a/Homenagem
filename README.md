@@ -99,4 +99,4 @@ Na página das cartas e no mural, quem quiser pode aparecer para os outros: na p
 
 - **Música da carta:** no editor (`/editor`), abra "Músicas das cartas", escolha a pessoa e cole links do YouTube. Ao clicar em "Abrir carta", toca uma música sorteada daquela pessoa. O botão de som liga/desliga e pula faixa. Alguns vídeos bloqueiam incorporação; o editor avisa. Tabela: `site_letter_songs`, API: `api/songs.js`.
 - **Efeitos sonoros:** sintetizados no navegador em `sound.js` (nada de arquivo de áudio).
-- **Decoração:** `decor.js`/`decor.css` desenham elementos em SVG no envelope, na pergunta e na carta. Cada pessoa tem um conjunto em `SETS` (por enquanto Paulo e Lucas). Imagens com direitos autorais entram pelas figurinhas.
+- **Decoração:** `decor.js`/`decor.css` desenham elementos em SVG no envelope, na pergunta e na carta. Cada pessoa tem um conjunto em `SETS` (todas as oito cartas). Imagens com direitos autorais entram pelas figurinhas.

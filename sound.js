@@ -75,12 +75,16 @@
     powerup(ctx) { [392, 523, 659, 784, 1047].forEach((note, i) => tone(ctx, note, i * 0.055, 0.1, { type: "square", gain: 0.03 })); },
     chime(ctx) { tone(ctx, 880, 0, 0.9, { gain: 0.07 }); tone(ctx, 1320, 0.02, 0.7, { gain: 0.035 }); tone(ctx, 1760, 0.04, 0.5, { gain: 0.02 }); },
     pluck(ctx) { [523, 659, 784].forEach((note, i) => tone(ctx, note, i * 0.07, 0.3, { type: "triangle", gain: 0.08 })); },
+    brush(ctx) { noise(ctx, 0, 0.35, { frequency: 3200, gain: 0.05 }); [659, 784, 988].forEach((note, i) => tone(ctx, note, 0.1 + i * 0.09, 0.4, { gain: 0.05 })); },
+    engine(ctx) { tone(ctx, 70, 0, 0.5, { type: "sawtooth", gain: 0.04, slideTo: 210 }); tone(ctx, 140, 0.35, 0.18, { type: "square", gain: 0.02 }); },
+    typing(ctx) { [0, 0.07, 0.13, 0.21, 0.27].forEach((at) => noise(ctx, at, 0.04, { frequency: 4200, gain: 0.07 })); tone(ctx, 1175, 0.36, 0.14, { type: "square", gain: 0.025 }); },
+    pop(ctx) { tone(ctx, 300, 0, 0.12, { gain: 0.08, slideTo: 900 }); tone(ctx, 1200, 0.12, 0.2, { type: "triangle", gain: 0.04 }); },
     sparkle(ctx) { [1568, 2093, 2637, 3136].forEach((note, i) => tone(ctx, note, i * 0.06, 0.35, { gain: 0.03 })); },
     error(ctx) { tone(ctx, 150, 0, 0.22, { type: "sawtooth", gain: 0.035, slideTo: 85 }); }
   };
 
   // O selo sonoro de cada pessoa; quem não está aqui usa o do tema.
-  const SIGNATURE = { "pessoa-05": "coin", "pessoa-06": "powerup", "pessoa-07": "chime", "pessoa-08": "pluck" };
+  const SIGNATURE = { "pessoa-05": "coin", "pessoa-06": "powerup", "pessoa-07": "chime", "pessoa-08": "pluck", cosmos: "brush", arcade: "engine", "pessoa-03": "typing", "pessoa-04": "pop" };
   const THEME_SIGNATURE = { arcade: "blip", cosmos: "chime", atelier: "pluck" };
 
   function play(names) {
