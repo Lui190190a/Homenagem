@@ -72,7 +72,7 @@ module.exports = async function handler(request, response) {
     try {
       // O público só precisa das posições (com cache curto na borda). A lista de figurinhas guardadas
       // é do editor e vem por outro endereço (?editor=1), que nunca fica em cache.
-      const editorView = new URL(request.url, "http://x").searchParams.get("editor") === "1" && hasEditorSession(request);
+      const editorView = new URL(request.url, "http://x").searchParams.get("editor") === "1" && await hasEditorSession(request);
       response.setHeader("Cache-Control", editorView ? "no-store" : "public, max-age=0, s-maxage=20, stale-while-revalidate=120");
       const [assets, placements] = await Promise.all([
         supabaseRequest("site_sticker_assets?select=id,name,object_path,created_at&order=created_at.desc"),
@@ -111,7 +111,7 @@ module.exports = async function handler(request, response) {
     return response.status(405).json({ error: "Método não permitido." });
   }
   if (!sameOrigin(request)) return response.status(403).json({ error: "Origem inválida." });
-  if (!hasEditorSession(request)) return response.status(401).json({ error: "Entre na área de edição." });
+  if (!await hasEditorSession(request)) return response.status(401).json({ error: "Entre na área de edição." });
 
   try {
     const input = request.body || {};

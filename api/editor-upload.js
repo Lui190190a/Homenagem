@@ -12,7 +12,7 @@ module.exports = async function handler(request, response) {
   try {
     if (new URL(origin).host !== request.headers.host) return response.status(403).json({ error: "Origem inválida." });
   } catch { return response.status(403).json({ error: "Origem inválida." }); }
-  if (!hasEditorSession(request)) return response.status(401).json({ error: "Entre na área de edição." });
+  if (!await hasEditorSession(request)) return response.status(401).json({ error: "Entre na área de edição." });
 
   const { name, type } = request.body || {};
   if (typeof name !== "string" || name.trim().length < 1 || name.length > 80 || type !== "image/png") {

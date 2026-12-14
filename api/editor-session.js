@@ -1,7 +1,7 @@
 const { createHash } = require("node:crypto");
 const { supabaseRequest } = require("../lib/supabase");
 const {
-  configurationReady, passwordMatches, createSession, hasEditorSession,
+  configurationReady, passwordMatches, createSession, hasEditorSession, revokeSession,
   setSessionCookie, clearSessionCookie
 } = require("../lib/editor-auth");
 
@@ -19,11 +19,12 @@ module.exports = async function handler(request, response) {
   if (request.method === "GET") {
     return response.status(200).json({
       configured: configurationReady(),
-      authenticated: hasEditorSession(request)
+      authenticated: await hasEditorSession(request)
     });
   }
 
   if (request.method === "DELETE") {
+    await revokeSession(request);
     clearSessionCookie(response);
     return response.status(200).json({ authenticated: false });
   }

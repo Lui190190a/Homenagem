@@ -93,3 +93,4 @@ Na página das cartas e no mural, quem quiser pode aparecer para os outros: na p
 - Na página inicial, cada figurinha fica presa a uma parte da página (abertura, cartas ou rodapé; coluna `anchor`), com y em % da altura dessa parte. Assim ela acompanha o conteúdo em telas diferentes. Figurinhas antigas sem `anchor` seguem a regra anterior e passam a ter `anchor` na primeira vez que são movidas.
 - O editor tem "Apagar figurinha guardada" (apaga o registro, as posições e o arquivo do Storage).
 - A oficina reduz fotos para no máximo 2048 px ao abrir, limita a memória do desfazer e tem "PNG leve para o site" (800 px).
+- O botão "Sair" do editor encerra a sessão de verdade: o cookie assinado é registrado em `site_editor_revoked_sessions` (apagado depois que expira) e deixa de valer.
