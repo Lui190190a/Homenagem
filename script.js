@@ -29,6 +29,7 @@ function renderPeople() {
       <svg class="env-folds" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 50 0 100 100"/></svg>
       <span class="env-content">${label}<h3>${escapeHtml(person.name)}</h3>${subtitle}${note}</span>
       <span class="env-open" aria-hidden="true">↗</span>
+      ${window.CardDecor ? window.CardDecor.envelope(person) : ""}
       <span class="env-stamps" aria-hidden="true">${icons.stamps.map((icon) => `<span class="env-stamp">${icon}</span>`).join("")}</span>
       <span class="env-flap" aria-hidden="true">
         <svg class="env-flap-face env-flap-out" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100L50 100Z"/></svg>
@@ -83,6 +84,7 @@ async function showView(view) {
 
 function openGate(person) {
   activePerson = person;
+  window.CardSound?.gateOpened(person);
   gateView.dataset.theme = person.theme;
   gateView.dataset.personId = person.id;
   document.querySelector("#gateIndex").textContent = `Carta de ${person.name}`;
@@ -92,6 +94,7 @@ function openGate(person) {
   const gateTheme = document.querySelector("#gateEyebrow");
   gateTheme.textContent = person.themeLabel || "";
   gateTheme.hidden = !person.themeLabel;
+  document.querySelector("#gateDecor").innerHTML = window.CardDecor ? window.CardDecor.page(person) : "";
   document.querySelector("#questionLabel").textContent = person.question;
   document.querySelector("#gateContent h2").innerHTML = `Antes de abrir,<br><em>uma lembrança.</em>`;
   memoryAnswer.value = "";
@@ -117,8 +120,10 @@ function openLetter(person, letter) {
   document.querySelector("#letterBody").innerHTML = letter.paragraphs.map((paragraph, index) => `<p style="--paragraph-order:${index}">${escapeHtml(paragraph)}</p>`).join("");
   document.querySelector("#letterSignoff").textContent = letter.signoff;
   document.querySelector("#letterSignature").textContent = letter.signature;
+  document.querySelector("#letterDecor").innerHTML = window.CardDecor ? window.CardDecor.page(person) : "";
   showView(letterView);
   createConfetti();
+  window.CardSound?.letterOpened(person);
 }
 
 // A aba abre e a carta sobe; só depois a página segue para a pergunta.
@@ -132,6 +137,7 @@ function openEnvelope(card, person) {
     return;
   }
   envelopeOpening = true;
+  window.CardSound?.envelopeOpen(person);
   card.classList.add("is-opening");
   window.setTimeout(() => {
     envelopeOpening = false;
@@ -190,6 +196,7 @@ memoryForm.addEventListener("submit", async (event) => {
     return;
   }
 
+  window.CardSound?.beforeUnlock();
   memoryAnswer.disabled = true;
   submitButton.disabled = true;
   answerFeedback.textContent = "Verificando…";
@@ -205,6 +212,7 @@ memoryForm.addEventListener("submit", async (event) => {
     if (activePerson !== person) return;
 
     if (response.status === 401 || response.status === 429) {
+      window.CardSound?.wrongAnswer();
       answerFeedback.textContent = payload.error || "Hmm, não foi essa. Tenta de novo.";
       memoryForm.classList.remove("is-shaking", "is-unlocked");
       void memoryForm.offsetWidth;
@@ -238,6 +246,7 @@ memoryForm.addEventListener("submit", async (event) => {
 
 function returnHome() {
   activePerson = null;
+  window.CardSound?.leave();
   closeAllEnvelopes();
   memoryAnswer.disabled = false;
   memoryForm.querySelector("button[type='submit']").disabled = false;

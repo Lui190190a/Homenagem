@@ -1,0 +1,53 @@
+/* Decoração por pessoa (desenhada em decor.js). Nada aqui recebe clique. */
+.dc{position:absolute;left:var(--x);top:var(--y);width:calc(var(--w) * var(--s));pointer-events:none;
+  transform:rotate(var(--r));transform-origin:50% 50%;filter:drop-shadow(2px 3px 0 rgba(37,31,51,.18))}
+.dc svg{display:block;width:100%;height:auto;overflow:visible;transform-origin:50% 50%}
+
+/* envelope */
+.env-decor{position:absolute;inset:0;z-index:2;pointer-events:none}
+.env-decor .dc{filter:drop-shadow(1.5px 2px 0 rgba(37,31,51,.22))}
+.env-decor .dc{width:calc(var(--w) * var(--s) * .72)}
+
+/* portão e carta */
+.page-decor{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.page-decor:empty{display:none}
+.gate-content{position:relative;z-index:1}
+
+/* movimentos */
+@keyframes dc-float{0%,100%{translate:0 0}50%{translate:0 -9px}}
+@keyframes dc-sway{0%,100%{rotate:-5deg}50%{rotate:5deg}}
+@keyframes dc-spin{to{rotate:360deg}}
+@keyframes dc-pulse{0%,100%{scale:1}50%{scale:1.1}}
+@keyframes dc-twinkle{0%,100%{scale:1;opacity:1}50%{scale:.55;opacity:.5}}
+@keyframes dc-blink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes dc-bounce{0%,100%{translate:0 0}40%{translate:0 -7px}60%{translate:0 0}75%{translate:0 -3px}}
+@keyframes dc-up{0%{translate:0 8px;opacity:0}25%{opacity:1}100%{translate:6px -26px;opacity:0}}
+
+.dc-float{animation:dc-float 5s ease-in-out var(--d) infinite}
+.dc-sway svg{animation:dc-sway 6s ease-in-out var(--d) infinite}
+.dc-spin svg{animation:dc-spin 14s linear infinite}
+.dc-spin-slow svg{animation:dc-spin 40s linear infinite}
+.dc-pulse svg{animation:dc-pulse 2.6s ease-in-out var(--d) infinite}
+.dc-twinkle svg{animation:dc-twinkle 2.2s ease-in-out var(--d) infinite}
+.dc-blink svg{animation:dc-blink 1.6s steps(2,jump-none) var(--d) infinite}
+.dc-bounce{animation:dc-bounce 3.2s ease-in-out var(--d) infinite}
+
+/* no envelope, só mexe quando passa o mouse/foco (o disco gira, as notas sobem) */
+.env-decor .dc-record svg{transition:rotate 1.2s ease}
+.person-card:hover .dc-record svg,.person-card:focus-visible .dc-record svg{animation:dc-spin 3s linear infinite}
+.env-decor .dc-up{opacity:0}
+.person-card:hover .dc-up,.person-card:focus-visible .dc-up{opacity:1;animation:dc-up 2.4s ease-out var(--d) infinite}
+.env-decor .dc-float,.env-decor .dc-sway svg,.env-decor .dc-pulse svg,.env-decor .dc-twinkle svg,.env-decor .dc-blink svg,.env-decor .dc-bounce{animation-play-state:paused}
+.person-card:hover .dc-float,.person-card:hover .dc-sway svg,.person-card:hover .dc-pulse svg,.person-card:hover .dc-twinkle svg,.person-card:hover .dc-blink svg,.person-card:hover .dc-bounce{animation-play-state:running}
+
+@media (max-width:760px){
+  .page-decor .dc{width:calc(var(--w) * var(--s) * .72)}
+  .dc-hide-sm{display:none}
+}
+@media (max-width:520px){
+  .page-decor .dc{opacity:.85}
+}
+@media (prefers-reduced-motion:reduce){
+  .dc,.dc svg{animation:none!important}
+  .env-decor .dc-up{opacity:1}
+}

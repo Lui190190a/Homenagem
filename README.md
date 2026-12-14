@@ -94,3 +94,9 @@ Na página das cartas e no mural, quem quiser pode aparecer para os outros: na p
 - O editor tem "Apagar figurinha guardada" (apaga o registro, as posições e o arquivo do Storage).
 - A oficina reduz fotos para no máximo 2048 px ao abrir, limita a memória do desfazer e tem "PNG leve para o site" (800 px).
 - O botão "Sair" do editor encerra a sessão de verdade: o cookie assinado é registrado em `site_editor_revoked_sessions` (apagado depois que expira) e deixa de valer.
+
+## Músicas, sons e decoração por pessoa
+
+- **Música da carta:** no editor (`/editor`), abra "Músicas das cartas", escolha a pessoa e cole links do YouTube. Ao clicar em "Abrir carta", toca uma música sorteada daquela pessoa. O botão de som liga/desliga e pula faixa. Alguns vídeos bloqueiam incorporação; o editor avisa. Tabela: `site_letter_songs`, API: `api/songs.js`.
+- **Efeitos sonoros:** sintetizados no navegador em `sound.js` (nada de arquivo de áudio).
+- **Decoração:** `decor.js`/`decor.css` desenham elementos em SVG no envelope, na pergunta e na carta. Cada pessoa tem um conjunto em `SETS` (por enquanto Paulo e Lucas). Imagens com direitos autorais entram pelas figurinhas.

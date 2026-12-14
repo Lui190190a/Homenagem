@@ -99,3 +99,16 @@
   .editor-actions { gap: 7px; }
   #siteEditorDock button, .editor-upload { min-height: 42px; }
 }
+
+.editor-songs { margin-top: 10px; border-top: 2px solid #251f33; padding-top: 8px; }
+.editor-songs summary { cursor: pointer; font-weight: 700; }
+.editor-songs-body { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(200px, 2fr) auto; gap: 8px; align-items: end; margin-top: 8px; }
+#siteEditorDock .editor-songs-body label { display: grid; gap: 4px; font-weight: 700; }
+#siteEditorDock .editor-songs-body input { width: 100%; min-height: 36px; padding: 0 8px; border: 1px solid #665f70; background: #fff; font: inherit; }
+.editor-songs-hint { margin: 6px 0; color: #5d566b; font-size: 12px; }
+.editor-song-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 4px; max-height: 140px; overflow: auto; }
+.editor-song-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; background: #fff; border: 1px solid #d6d0e0; }
+.editor-song-list a { color: #4a3aa7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#siteEditorDock .editor-song-list button { min-height: 28px; padding: 0 8px; font-size: 12px; }
+#songStatus { color: #4a3aa7; font-weight: 700; }
+@media (max-width: 700px) { .editor-songs-body { grid-template-columns: 1fr; } }

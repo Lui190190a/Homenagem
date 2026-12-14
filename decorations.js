@@ -246,7 +246,13 @@
       + '<label class="editor-size">Tamanho <span id="editorWidthText">24%</span><input id="editorWidth" type="range" min="2" max="80" value="24"></label>'
       + '<label class="editor-size">Rotação <span id="editorRotationText">0°</span><input id="editorRotation" type="range" min="-180" max="180" step="1" value="0"></label></div>'
       + '<div class="editor-actions"><label class="editor-upload">Adicionar PNG<input id="editorFile" type="file" accept="image/png"></label>'
-      + '<button type="button" id="editorPlace">Colar no local</button><button type="button" id="editorDelete" disabled>Remover selecionada</button><button type="button" id="editorAssetDelete">Apagar figurinha guardada</button><span id="editorStatus" role="status"></span></div>';
+      + '<button type="button" id="editorPlace">Colar no local</button><button type="button" id="editorDelete" disabled>Remover selecionada</button><button type="button" id="editorAssetDelete">Apagar figurinha guardada</button><span id="editorStatus" role="status"></span></div>'
+      + '<details class="editor-songs"><summary>Músicas das cartas</summary>'
+      + '<div class="editor-songs-body"><label>Pessoa<select id="songPerson"></select></label>'
+      + '<label>Link do YouTube<input id="songUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label>'
+      + '<button type="button" id="songAdd">Adicionar música</button></div>'
+      + '<p class="editor-songs-hint">Toca uma música sorteada dessa lista quando a pessoa abre a carta. Se o link tiver o tempo (t=45), a música começa dali.</p>'
+      + '<ul id="songList" class="editor-song-list"></ul><span id="songStatus" role="status"></span></details>';
     document.body.append(dock);
     document.querySelector("#editorExit").onclick = logout;
     document.querySelector("#editorType").onchange = () => {
@@ -278,6 +284,10 @@
     document.querySelector("#editorDelete").onclick = removePlacement;
     document.querySelector("#editorAssetDelete").onclick = removeAsset;
     document.querySelector("#editorFile").onchange = uploadAsset;
+    document.querySelector("#songPerson").onchange = loadSongs;
+    document.querySelector("#songAdd").onclick = addSong;
+    document.querySelector("#songUrl").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); addSong(); } });
+    document.querySelector(".editor-songs").addEventListener("toggle", (event) => { if (event.currentTarget.open) loadSongs(); });
     fillPeople();
     syncDock();
   }
@@ -344,6 +354,15 @@
       }));
       if (!people.some((person) => person.id === currentPerson)) currentPerson = people[0]?.id || null;
       personField.value = currentPerson || "";
+      const songField = document.querySelector("#songPerson");
+      if (songField) {
+        songField.replaceChildren(...people.map((person) => {
+          const option = document.createElement("option");
+          option.value = person.id;
+          option.textContent = person.name;
+          return option;
+        }));
+      }
       syncDock();
       renderDecorations();
     } catch { setStatus("As pessoas não puderam ser carregadas."); }
@@ -582,6 +601,61 @@
       setStatus("Removida");
       renderDecorations();
     } catch (error) { setStatus(error.message); }
+  }
+
+  // ---- Músicas que tocam quando a pessoa abre a carta
+  const songStatus = (message) => { const output = document.querySelector("#songStatus"); if (output) output.textContent = message; };
+
+  async function loadSongs() {
+    const person = document.querySelector("#songPerson")?.value;
+    const list = document.querySelector("#songList");
+    if (!person || !list) return;
+    try {
+      const response = await fetch("/api/songs?editor=1&person=" + encodeURIComponent(person), { headers: { Accept: "application/json" } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Não foi possível carregar as músicas.");
+      list.replaceChildren(...data.songs.map((song) => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(song.youtubeId);
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = song.title || song.youtubeId;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Remover";
+        remove.onclick = () => removeSong(song.id);
+        item.append(link, remove);
+        return item;
+      }));
+      songStatus(data.songs.length ? "" : "Nenhuma música ainda: essa carta fica sem trilha.");
+    } catch (error) { songStatus(error.message); }
+  }
+
+  async function addSong() {
+    const person = document.querySelector("#songPerson")?.value;
+    const input = document.querySelector("#songUrl");
+    if (!person || !input?.value.trim()) return songStatus("Cole o link de um vídeo do YouTube.");
+    songStatus("Conferindo o vídeo…");
+    try {
+      const response = await fetch("/api/songs", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ personId: person, url: input.value.trim() })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Não foi possível adicionar.");
+      input.value = "";
+      songStatus("Adicionada: " + (data.song.title || "música"));
+      loadSongs();
+    } catch (error) { songStatus(error.message); }
+  }
+
+  async function removeSong(id) {
+    try {
+      const response = await fetch("/api/songs", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      if (!response.ok) throw new Error("Não foi possível remover.");
+      loadSongs();
+    } catch (error) { songStatus(error.message); }
   }
 
   async function removeAsset() {
