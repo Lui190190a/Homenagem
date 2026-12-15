@@ -191,16 +191,24 @@
     try { player.loadVideoById({ videoId: song.youtubeId, startSeconds: song.start || 0 }); } catch (error) { /* ignora */ }
   }
 
+  let fading = false;
+  // Garante o volume máximo configurado: o YouTube às vezes volta o volume para outro valor ao trocar de vídeo ou tirar o mudo.
+  setInterval(() => {
+    if (!player || !playerReady || !revealed || !enabled || fading) return;
+    try { if (player.getPlayerState() === 1 && !player.isMuted() && player.getVolume() < MUSIC_VOLUME) player.setVolume(MUSIC_VOLUME); } catch (error) { /* ignora */ }
+  }, 2500);
+
   function fadeIn() {
     if (!player || !playerReady) return;
     clearInterval(fadeTimer);
+    fading = true;
     let volume = 0;
-    try { player.unMute(); player.setVolume(0); } catch (error) { return; }
+    try { player.unMute(); player.setVolume(0); } catch (error) { fading = false; return; }
     const step = MUSIC_VOLUME / (FADE_MS / 80);
     fadeTimer = setInterval(() => {
       volume = Math.min(MUSIC_VOLUME, volume + step);
-      try { player.setVolume(Math.round(volume)); } catch (error) { clearInterval(fadeTimer); }
-      if (volume >= MUSIC_VOLUME) clearInterval(fadeTimer);
+      try { player.setVolume(Math.round(volume)); } catch (error) { clearInterval(fadeTimer); fading = false; }
+      if (volume >= MUSIC_VOLUME) { clearInterval(fadeTimer); fading = false; }
     }, 80);
   }
 
@@ -208,6 +216,7 @@
     wantPlay = false;
     revealed = false;
     clearInterval(fadeTimer);
+    fading = false;
     if (player && playerReady) { try { player.pauseVideo(); player.mute(); } catch (error) { /* ignora */ } }
     updateButtons();
   }
