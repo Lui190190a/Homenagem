@@ -81,9 +81,28 @@ module.exports = async function handler(request, response) {
   try {
     const input = request.body || {};
     if (request.method === "POST") {
-      if (!validPerson(input.personId)) return response.status(400).json({ error: "Escolha a pessoa." });
+      const forAll = input.personId === "all";
+      if (!forAll && !validPerson(input.personId)) return response.status(400).json({ error: "Escolha a pessoa." });
       const video = parseYoutube(input.url);
       if (!video) return response.status(400).json({ error: "Esse link não parece ser de um vídeo do YouTube." });
+      if (forAll) {
+        const people = await supabaseRequest("cards?select=id");
+        const current = await supabaseRequest("site_letter_songs?select=person_id,youtube_id");
+        const info = await videoInfo(video.id);
+        if (info.exists === false) return response.status(400).json({ error: "Não achei esse vídeo no YouTube." });
+        if (info.embeddable === false) return response.status(400).json({ error: "Esse vídeo não permite tocar fora do YouTube. Tente outra versão da música." });
+        const rows = [];
+        let already = 0;
+        let full = 0;
+        for (const person of Array.isArray(people) ? people : []) {
+          const mine = current.filter((row) => row.person_id === person.id);
+          if (mine.some((row) => row.youtube_id === video.id)) already += 1;
+          else if (mine.length >= MAX_SONGS_PER_PERSON) full += 1;
+          else rows.push({ person_id: person.id, youtube_id: video.id, title: info.title || "", start_seconds: video.start });
+        }
+        if (rows.length) await supabaseRequest("site_letter_songs", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(rows) });
+        return response.status(201).json({ added: rows.length, already, full, title: info.title || "" });
+      }
       const person = await supabaseRequest("cards?select=id&id=eq." + encodeURIComponent(input.personId) + "&limit=1");
       if (!Array.isArray(person) || person.length !== 1) return response.status(400).json({ error: "Essa pessoa não existe." });
       const existing = await supabaseRequest("site_letter_songs?select=id,youtube_id&person_id=eq." + encodeURIComponent(input.personId));

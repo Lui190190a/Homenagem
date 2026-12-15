@@ -356,12 +356,15 @@
       personField.value = currentPerson || "";
       const songField = document.querySelector("#songPerson");
       if (songField) {
+        const everyone = document.createElement("option");
+        everyone.value = "all";
+        everyone.textContent = "Todas as cartas";
         songField.replaceChildren(...people.map((person) => {
           const option = document.createElement("option");
           option.value = person.id;
           option.textContent = person.name;
           return option;
-        }));
+        }), everyone);
       }
       syncDock();
       renderDecorations();
@@ -610,6 +613,10 @@
     const person = document.querySelector("#songPerson")?.value;
     const list = document.querySelector("#songList");
     if (!person || !list) return;
+    if (person === "all") {
+      list.replaceChildren();
+      return songStatus("A música entra em todas as cartas de uma vez. Para remover, escolha a pessoa na lista.");
+    }
     try {
       const response = await fetch("/api/songs?editor=1&person=" + encodeURIComponent(person), { headers: { Accept: "application/json" } });
       const data = await response.json();
@@ -645,6 +652,11 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Não foi possível adicionar.");
       input.value = "";
+      if (person === "all") {
+        const notes = [data.already ? data.already + " já tinham" : "", data.full ? data.full + " estavam cheias" : ""].filter(Boolean).join(", ");
+        songStatus("Adicionada em " + data.added + (data.added === 1 ? " carta" : " cartas") + ": " + (data.title || "música") + (notes ? " (" + notes + ")" : ""));
+        return;
+      }
       songStatus("Adicionada: " + (data.song.title || "música"));
       loadSongs();
     } catch (error) { songStatus(error.message); }
