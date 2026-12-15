@@ -9,7 +9,8 @@
   "use strict";
 
   const KEY = "cartas-sound"; // "off" quando a pessoa desliga
-  const MUSIC_VOLUME = 55;
+  // Celular tem alto-falante fraco: lá a música vai no máximo do player; no computador fica um pouco abaixo.
+  const MUSIC_VOLUME = window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? 100 : 80;
   const FADE_MS = 1600;
 
   const readOff = () => { try { return localStorage.getItem(KEY) === "off"; } catch (error) { return false; } };
