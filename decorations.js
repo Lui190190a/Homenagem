@@ -81,25 +81,40 @@
   // quando a tela muda de tamanho. Figurinhas antigas (sem parte) seguem a regra de antes:
   // y até 30 = fração da abertura (multiplicada por 30), acima disso = % da altura da página.
   const HOME_ANCHORS = { hero: "#homeView .hero-grid", roster: "#homeView .roster-section", footer: "#homeView .home-footer" };
-  const anchorElement = (name) => (HOME_ANCHORS[name] ? document.querySelector(HOME_ANCHORS[name]) : null);
+  // Âncoras novas: a figurinha fica presa a um elemento (x e y em % da caixa dele, nos dois eixos),
+  // então acompanha esse elemento em qualquer tamanho de tela. As três de cima são as antigas (só leitura).
+  const ELEMENT_ANCHORS = {
+    "hero-copy": "#homeView .hero-copy",
+    "hero-art": "#homeView .hero-art",
+    heading: "#homeView .section-heading",
+    grid: "#homeView #peopleGrid",
+    foot: "#homeView .home-footer"
+  };
+  const anchorElement = (name) => {
+    const selector = ELEMENT_ANCHORS[name] || HOME_ANCHORS[name];
+    return selector ? document.querySelector(selector) : null;
+  };
 
   /** Qual parte da página está sob esta altura (ou a mais próxima). */
-  function anchorAt(clientY) {
+  function anchorAt(clientX, clientY) {
     let best = null;
-    for (const name of Object.keys(HOME_ANCHORS)) {
+    for (const name of Object.keys(ELEMENT_ANCHORS)) {
       const rect = anchorElement(name)?.getBoundingClientRect();
-      if (!rect || !rect.height) continue;
-      const distance = clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0;
+      if (!rect || !rect.height || !rect.width) continue;
+      const dx = clientX < rect.left ? rect.left - clientX : clientX > rect.right ? clientX - rect.right : 0;
+      const dy = clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0;
+      const distance = Math.hypot(dx, dy);
       if (!best || distance < best.distance) best = { name, rect, distance };
     }
     return best;
   }
 
   /** Atualiza item.anchor e item.y a partir de uma altura da tela. */
-  function setHomeAnchor(item, clientY) {
-    const found = anchorAt(clientY);
+  function setHomeAnchor(item, clientX, clientY) {
+    const found = anchorAt(clientX, clientY);
     if (!found) return false;
     item.anchor = found.name;
+    item.x = Math.max(0, Math.min(100, (clientX - found.rect.left) / found.rect.width * 100));
     item.y = Math.max(0, Math.min(100, (clientY - found.rect.top) / found.rect.height * 100));
     return true;
   }
@@ -113,6 +128,14 @@
       const name = item.anchor || (isHomeHeroPlacement(item) ? "hero" : null);
       const section = name ? anchorElement(name) : null;
       const sectionRect = section?.getBoundingClientRect();
+      if (ELEMENT_ANCHORS[name] && sectionRect && sectionRect.width && sectionRect.height) {
+        image.style.left = (sectionRect.left - hostRect.left + sectionRect.width * item.x / 100) + "px";
+        image.style.top = (sectionRect.top - hostRect.top + sectionRect.height * item.y / 100) + "px";
+        image.style.width = compactScreen()
+          ? Math.min(hostRect.width * 0.46, hostRect.width * item.width / 100 * 1.5) + "px"
+          : item.width + "%";
+        return;
+      }
       if (sectionRect && sectionRect.height) {
         const fraction = item.anchor ? item.y / 100 : item.y / 30;
         image.style.left = item.x + "%";
@@ -372,6 +395,8 @@
   }
 
   function selectPlacement(item) {
+    // Já selecionada e com a alça no lugar: não recria nada (recriar a alça no meio do arrasto cancelava o giro).
+    if (selectedId === item.id && document.querySelector(".site-sticker-rotate")) { syncDock(); return; }
     selectedId = item.id;
     currentLayer = item.layer;
     currentWidth = item.width;
@@ -449,7 +474,7 @@
       y: (event.clientY - rect.top) / rect.height * 100,
       width: currentWidth, rotation: currentRotation, zIndex: nextZIndex(targetType, personId, currentLayer)
     };
-    if (currentType === "home") setHomeAnchor(item, event.clientY);
+    if (currentType === "home") setHomeAnchor(item, event.clientX, event.clientY);
     placements.push(item);
     selectedId = item.id;
     renderDecorations();
@@ -527,7 +552,7 @@
       const before = { x: item.x, y: item.y, anchor: item.anchor };
       item.x = nextX;
       if (item.targetType === "home") {
-        if (!setHomeAnchor(item, nextEvent.clientY)) return;
+        if (!setHomeAnchor(item, nextEvent.clientX, nextEvent.clientY)) return;
       } else {
         item.y = Math.max(0, Math.min(100, (nextEvent.clientY - rect.top) / rect.height * 100));
       }

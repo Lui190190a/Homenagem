@@ -18,7 +18,7 @@ function validName(value) {
 
 function validAnchor(input) {
   if (input.anchor === undefined || input.anchor === null) return true;
-  return input.targetType === "home" && ["hero", "roster", "footer"].includes(input.anchor);
+  return input.targetType === "home" && ["hero", "roster", "footer", "hero-copy", "hero-art", "heading", "grid", "foot"].includes(input.anchor);
 }
 
 function validTarget(type, personId) {
