@@ -67,6 +67,7 @@
     moon: { vb: "0 0 56 64", w: 46, body: `<path d="M38 4A28 28 0 1 0 52 48 24 24 0 0 1 38 4Z" fill="#fff4cf" ${stroke} stroke-width="2.5"/>` },
     ninja: { vb: "0 0 64 64", w: 58, body: `<path d="m32 4 6 18 18-6-12 14 12 14-18-6-6 18-6-18-18 6 12-14L8 16l18 6Z" fill="#dfe6f0" ${stroke} stroke-width="2.4"/><circle cx="32" cy="30" r="5" fill="${INK}"/>` },
     tvhead: { vb: "0 0 64 56", w: 70, body: `<rect x="4" y="10" width="56" height="42" rx="6" fill="#fffdf8" ${stroke} stroke-width="2.5"/><g><rect x="10" y="16" width="8" height="30" fill="#e5483a"/><rect x="18" y="16" width="8" height="30" fill="#ffd36e"/><rect x="26" y="16" width="8" height="30" fill="#9cc79a"/><rect x="34" y="16" width="8" height="30" fill="#8fb6e8"/></g><rect x="10" y="16" width="32" height="30" fill="none" ${stroke} stroke-width="2"/><circle cx="51" cy="24" r="2.6" fill="${INK}"/><circle cx="51" cy="34" r="2.6" fill="${INK}"/><path d="M22 10 14 2M42 10l8-8" ${stroke} stroke-width="2.5" fill="none"/>` },
+    play: { vb: "0 0 72 52", w: 80, body: `<rect x="3" y="4" width="66" height="44" rx="14" fill="#e5483a" ${stroke} stroke-width="2.5"/><path d="m29 16 18 10-18 10Z" fill="#fff" ${stroke} stroke-width="2"/>` },
     camera: { vb: "0 0 64 52", w: 74, body: `<path d="M22 8h20l3 6h11a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6h11Z" fill="#fffdf8" ${stroke} stroke-width="2.5"/><circle cx="32" cy="30" r="10.5" fill="#bfe3f2" ${stroke} stroke-width="2.5"/><circle cx="29" cy="27" r="2.6" fill="#fff"/><rect x="48" y="19" width="6" height="4" rx="1.5" fill="#f5c08f" ${stroke} stroke-width="1.5"/>` }
   };
 
@@ -185,6 +186,25 @@
         { t: "pad", x: "88%", y: "62%", r: 8, s: 1, c: "dc-float", d: 1 },
         { t: "burst", x: "6%", y: "88%", r: 10, s: .9, c: "dc-pulse dc-hide-sm" },
         { t: "star", x: "90%", y: "88%", r: 8, s: .9, c: "dc-twinkle dc-hide-sm" }
+      ]
+    },
+    // Davi: jogos, animes, YouTube e vídeos
+    "pessoa-09": {
+      env: [
+        { t: "play", x: "76%", y: "-8%", r: 6, s: 1, c: "dc-pulse" },
+        { t: "ninja", x: "2%", y: "6%", r: -10, s: .8, c: "dc-pulse" },
+        { t: "pad", x: "-3%", y: "72%", r: -8, s: .75, c: "dc-bounce" },
+        { t: "sparkle", x: "90%", y: "56%", r: 0, s: .6, c: "dc-twinkle" }
+      ],
+      page: [
+        { t: "play", x: "3%", y: "8%", r: -6, s: 1.2, c: "dc-pulse" },
+        { t: "pad", x: "88%", y: "10%", r: 10, s: 1.1, c: "dc-float" },
+        { t: "ninja", x: "5%", y: "40%", r: -10, s: 1.1, c: "dc-spin dc-hide-sm" },
+        { t: "pstar", x: "93%", y: "38%", r: 6, s: 1, c: "dc-twinkle dc-hide-sm" },
+        { t: "burst", x: "88%", y: "64%", r: 12, s: 1.1, c: "dc-pulse" },
+        { t: "tv", x: "4%", y: "68%", r: -6, s: 1, c: "dc-sway dc-hide-sm" },
+        { t: "sparkle", x: "10%", y: "90%", r: 0, s: 1, c: "dc-twinkle dc-hide-sm" },
+        { t: "play", x: "84%", y: "88%", r: 8, s: .9, c: "dc-float dc-hide-sm", d: 1 }
       ]
     },
     // Paulo: animes, jogos e esportes
