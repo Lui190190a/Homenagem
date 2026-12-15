@@ -286,3 +286,22 @@
 }
 /* Faixa decorativa na base: sobe os selos para não encostar nela. */
 .person-card.envelope:is([data-person-id="arcade"], [data-person-id="pessoa-04"], [data-person-id="pessoa-05"]) :is(.env-stamps, .env-open) { bottom: 30px; }
+
+/* ---------- Carta secreta (Davi): apagada, embaixo das outras, centralizada ---------- */
+.person-card.envelope[data-person-id="pessoa-09"] {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 9px);
+  --paper: #ece9f1;
+  --paper-deep: #e3dfeb;
+  --pattern: none;
+  --env-tone: #8d87a0;
+  --env-accent: #b9b3c9;
+  opacity: .32;
+  filter: grayscale(.7);
+  transition: opacity .5s ease, filter .5s ease, transform .2s ease;
+}
+.person-card.envelope[data-person-id="pessoa-09"]:is(:hover, :focus-visible) { opacity: .75; filter: grayscale(.2); }
+@media (max-width: 760px) {
+  .person-card.envelope[data-person-id="pessoa-09"] { width: 100%; }
+}
