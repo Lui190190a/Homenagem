@@ -11,6 +11,16 @@ function sameOrigin(request) {
 }
 
 const validPerson = (value) => typeof value === "string" && /^[a-z0-9][a-z0-9-]{0,79}$/i.test(value);
+const AUDIO_PATH = /^audio\/[0-9a-f-]{36}\.(mp3|m4a|aac|ogg|wav)$/i;
+const audioUrl = (path) => (process.env.SUPABASE_URL || "").replace(/\/+$/, "") + "/storage/v1/object/public/site-music/" + path;
+async function removeAudioFile(path) {
+  const base = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) return;
+  try {
+    await fetch(base + "/storage/v1/object/site-music/" + path, { method: "DELETE", headers: { apikey: key, Authorization: "Bearer " + key } });
+  } catch (error) { console.error("remover áudio falhou:", error); }
+}
 const validId = (value) => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
 
 /** Aceita links do YouTube (watch, youtu.be, shorts, embed, music) e devolve { id, start } ou null. */
@@ -57,11 +67,11 @@ module.exports = async function handler(request, response) {
     const personId = query.get("person");
     if (!validPerson(personId)) return response.status(400).json({ error: "Pessoa inválida." });
     try {
-      const rows = await supabaseRequest("site_letter_songs?select=id,youtube_id,title,start_seconds&person_id=eq." + encodeURIComponent(personId) + "&order=created_at.asc");
+      const rows = await supabaseRequest("site_letter_songs?select=id,youtube_id,audio_path,title,start_seconds&person_id=eq." + encodeURIComponent(personId) + "&order=created_at.asc");
       const editorView = query.get("editor") === "1" && await hasEditorSession(request);
       response.setHeader("Cache-Control", editorView ? "no-store" : "public, max-age=0, s-maxage=30, stale-while-revalidate=300");
       return response.status(200).json({
-        songs: rows.map((row) => ({ id: row.id, youtubeId: row.youtube_id, title: row.title, start: row.start_seconds }))
+        songs: rows.map((row) => ({ id: row.id, youtubeId: row.youtube_id || null, audioUrl: row.audio_path ? audioUrl(row.audio_path) : null, title: row.title, start: row.start_seconds }))
       });
     } catch (error) {
       console.error("GET /api/songs failed:", error);
@@ -80,6 +90,38 @@ module.exports = async function handler(request, response) {
 
   try {
     const input = request.body || {};
+    if (request.method === "POST" && typeof input.audioPath === "string") {
+      const forAllAudio = input.personId === "all";
+      if (!forAllAudio && !validPerson(input.personId)) return response.status(400).json({ error: "Escolha a pessoa." });
+      if (!AUDIO_PATH.test(input.audioPath)) return response.status(400).json({ error: "Arquivo de áudio inválido." });
+      const title = typeof input.title === "string" ? input.title.trim().slice(0, 160) : "";
+      try {
+        const head = await fetch(audioUrl(input.audioPath), { method: "HEAD" });
+        if (head.status === 404 || head.status === 400) return response.status(400).json({ error: "O arquivo não chegou ao armazenamento. Envie de novo." });
+      } catch (error) { /* sem rede para conferir: confia no envio */ }
+      const people = forAllAudio
+        ? (await supabaseRequest("cards?select=id")).map((row) => row.id)
+        : (await supabaseRequest("cards?select=id&id=eq." + encodeURIComponent(input.personId) + "&limit=1")).map((row) => row.id);
+      if (!people.length) return response.status(400).json({ error: "Essa pessoa não existe." });
+      const current = await supabaseRequest("site_letter_songs?select=person_id,audio_path");
+      const rows = [];
+      let already = 0;
+      let full = 0;
+      for (const id of people) {
+        const mine = current.filter((row) => row.person_id === id);
+        if (mine.some((row) => row.audio_path === input.audioPath)) already += 1;
+        else if (mine.length >= MAX_SONGS_PER_PERSON) full += 1;
+        else rows.push({ person_id: id, audio_path: input.audioPath, title, start_seconds: 0 });
+      }
+      if (!rows.length) {
+        if (!forAllAudio && full) return response.status(400).json({ error: "Já são " + MAX_SONGS_PER_PERSON + " músicas nessa carta. Remova alguma antes." });
+        if (!already) await removeAudioFile(input.audioPath); // ninguém usa o arquivo
+        return response.status(forAllAudio ? 201 : 409).json({ added: 0, already, full, title });
+      }
+      await supabaseRequest("site_letter_songs", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(rows) });
+      return response.status(201).json({ added: rows.length, already, full, title });
+    }
+
     if (request.method === "POST") {
       const forAll = input.personId === "all";
       if (!forAll && !validPerson(input.personId)) return response.status(400).json({ error: "Escolha a pessoa." });
@@ -121,10 +163,15 @@ module.exports = async function handler(request, response) {
     }
 
     if (!validId(input.id)) return response.status(400).json({ error: "Música inválida." });
-    await supabaseRequest("site_letter_songs?id=eq." + encodeURIComponent(input.id), {
+    const removed = await supabaseRequest("site_letter_songs?id=eq." + encodeURIComponent(input.id), {
       method: "DELETE",
       headers: { Prefer: "return=representation" }
     });
+    const path = Array.isArray(removed) && removed[0] && removed[0].audio_path;
+    if (path) {
+      const still = await supabaseRequest("site_letter_songs?select=id&audio_path=eq." + encodeURIComponent(path) + "&limit=1");
+      if (!still.length) await removeAudioFile(path); // o mesmo arquivo pode estar em várias cartas
+    }
     return response.status(200).json({ removed: true });
   } catch (error) {
     console.error(request.method + " /api/songs failed:", error);

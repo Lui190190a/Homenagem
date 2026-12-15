@@ -273,7 +273,8 @@
       + '<details class="editor-songs"><summary>Músicas das cartas</summary>'
       + '<div class="editor-songs-body"><label>Pessoa<select id="songPerson"></select></label>'
       + '<label>Link do YouTube<input id="songUrl" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label>'
-      + '<button type="button" id="songAdd">Adicionar música</button></div>'
+      + '<button type="button" id="songAdd">Adicionar música</button>'
+      + '<label class="editor-upload editor-song-file">Ou enviar arquivo de áudio (MP3, M4A, OGG, WAV)<input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav" multiple></label></div>'
       + '<p class="editor-songs-hint">Toca uma música sorteada dessa lista quando a pessoa abre a carta. Se o link tiver o tempo (t=45), a música começa dali.</p>'
       + '<ul id="songList" class="editor-song-list"></ul><span id="songStatus" role="status"></span></details>';
     document.body.append(dock);
@@ -309,6 +310,7 @@
     document.querySelector("#editorFile").onchange = uploadAsset;
     document.querySelector("#songPerson").onchange = loadSongs;
     document.querySelector("#songAdd").onclick = addSong;
+    document.querySelector("#songFile").onchange = uploadSongFiles;
     document.querySelector("#songUrl").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); addSong(); } });
     document.querySelector(".editor-songs").addEventListener("toggle", (event) => { if (event.currentTarget.open) loadSongs(); });
     fillPeople();
@@ -649,10 +651,10 @@
       list.replaceChildren(...data.songs.map((song) => {
         const item = document.createElement("li");
         const link = document.createElement("a");
-        link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(song.youtubeId);
+        link.href = song.audioUrl || "https://www.youtube.com/watch?v=" + encodeURIComponent(song.youtubeId);
         link.target = "_blank";
         link.rel = "noopener";
-        link.textContent = song.title || song.youtubeId;
+        link.textContent = (song.audioUrl ? "♫ " : "") + (song.title || song.youtubeId || "música");
         const remove = document.createElement("button");
         remove.type = "button";
         remove.textContent = "Remover";
@@ -685,6 +687,45 @@
       songStatus("Adicionada: " + (data.song.title || "música"));
       loadSongs();
     } catch (error) { songStatus(error.message); }
+  }
+
+  const AUDIO_EXTENSION_TYPES = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", wav: "audio/wav" };
+
+  async function uploadSongFiles(event) {
+    const input = event.currentTarget;
+    const files = [...(input.files || [])];
+    input.value = "";
+    const person = document.querySelector("#songPerson")?.value;
+    if (!person) return songStatus("Escolha a pessoa.");
+    if (!files.length) return;
+    let done = 0;
+    for (const file of files) {
+      const extension = (file.name.split(".").pop() || "").toLowerCase();
+      const type = AUDIO_EXTENSION_TYPES[extension];
+      const title = file.name.replace(/\.[^.]+$/, "").slice(0, 160);
+      if (!type) { songStatus(file.name + ": use MP3, M4A, AAC, OGG ou WAV."); continue; }
+      if (file.size > 30 * 1024 * 1024) { songStatus(file.name + ": passa de 30 MB."); continue; }
+      songStatus("Enviando " + file.name + " (" + (done + 1) + "/" + files.length + ")…");
+      try {
+        const signedResponse = await fetch("/api/editor-upload", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: "audio", name: title || "Música", type })
+        });
+        const signed = await signedResponse.json();
+        if (!signedResponse.ok) throw new Error(signed.error || "Não foi possível preparar o envio.");
+        const uploaded = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": type }, body: file });
+        if (!uploaded.ok) throw new Error("O envio de " + file.name + " falhou.");
+        const saved = await fetch("/api/songs", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ personId: person, audioPath: signed.path, title })
+        });
+        const data = await saved.json().catch(() => ({}));
+        if (!saved.ok) throw new Error(data.error || "Não foi possível adicionar " + file.name + ".");
+        done += 1;
+        songStatus(person === "all" ? "Enviada para " + data.added + " cartas: " + title : "Adicionada: " + title);
+      } catch (error) { songStatus(error.message); break; }
+    }
+    if (person !== "all") loadSongs();
   }
 
   async function removeSong(id) {

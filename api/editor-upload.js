@@ -14,19 +14,25 @@ module.exports = async function handler(request, response) {
   } catch { return response.status(403).json({ error: "Origem inválida." }); }
   if (!await hasEditorSession(request)) return response.status(401).json({ error: "Entre na área de edição." });
 
-  const { name, type } = request.body || {};
-  if (typeof name !== "string" || name.trim().length < 1 || name.length > 80 || type !== "image/png") {
-    return response.status(400).json({ error: "Envie uma figurinha PNG válida." });
+  const { name, type, kind } = request.body || {};
+  const AUDIO_TYPES = { "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-wav": "wav" };
+  const isAudio = kind === "audio";
+  if (typeof name !== "string" || name.trim().length < 1 || name.length > 160) {
+    return response.status(400).json({ error: isAudio ? "Envie um arquivo de áudio válido." : "Envie uma figurinha PNG válida." });
   }
+  if (isAudio ? !AUDIO_TYPES[type] : type !== "image/png") {
+    return response.status(400).json({ error: isAudio ? "Use MP3, M4A, OGG ou WAV." : "Envie uma figurinha PNG válida." });
+  }
+  const bucket = isAudio ? "site-music" : "site-stickers";
 
   const projectUrl = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!projectUrl || !serviceRoleKey) return response.status(503).json({ error: "Armazenamento indisponível." });
 
-  const path = "assets/" + randomUUID() + ".png";
+  const path = isAudio ? "audio/" + randomUUID() + "." + AUDIO_TYPES[type] : "assets/" + randomUUID() + ".png";
   try {
     const base = projectUrl.replace(/\/+$/, "");
-    const signedResponse = await fetch(base + "/storage/v1/object/upload/sign/site-stickers/" + path, {
+    const signedResponse = await fetch(base + "/storage/v1/object/upload/sign/" + bucket + "/" + path, {
       method: "POST",
       headers: {
         apikey: serviceRoleKey,
@@ -41,7 +47,7 @@ module.exports = async function handler(request, response) {
     }
     return response.status(200).json({
       path,
-      uploadUrl: base + "/storage/v1/object/upload/sign/site-stickers/" + path + "?token=" + encodeURIComponent(signed.token)
+      uploadUrl: base + "/storage/v1/object/upload/sign/" + bucket + "/" + path + "?token=" + encodeURIComponent(signed.token)
     });
   } catch (error) {
     console.error("POST /api/editor-upload failed:", error);

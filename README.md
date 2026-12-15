@@ -98,5 +98,6 @@ Na página das cartas e no mural, quem quiser pode aparecer para os outros: na p
 ## Músicas, sons e decoração por pessoa
 
 - **Música da carta:** no editor (`/editor`), abra "Músicas das cartas", escolha a pessoa e cole links do YouTube. Ao clicar em "Abrir carta", toca uma música sorteada daquela pessoa. O botão de som liga/desliga e pula faixa. Alguns vídeos bloqueiam incorporação; o editor avisa. Tabela: `site_letter_songs`, API: `api/songs.js`.
+- **Música em arquivo:** na mesma seção, "Ou enviar arquivo de áudio" (MP3, M4A, AAC, OGG ou WAV, até 30 MB, vários de uma vez). O arquivo fica no bucket `site-music` e toca por um amplificador (ganho 1,8x no computador e 2,4x no celular, com limitador contra estouro), então fica mais alto que o YouTube. Links e arquivos podem se misturar na mesma carta. Remover a última música que usa um arquivo apaga o arquivo do armazenamento.
 - **Efeitos sonoros:** sintetizados no navegador em `sound.js` (nada de arquivo de áudio).
 - **Decoração:** `decor.js`/`decor.css` desenham elementos em SVG no envelope, na pergunta e na carta. Cada pessoa tem um conjunto em `SETS` (todas as oito cartas). Imagens com direitos autorais entram pelas figurinhas.

@@ -174,8 +174,84 @@
     });
   }
 
+  // ---- Música em arquivo (MP3 etc.): toca por um amplificador, então pode passar do volume do arquivo.
+  const COARSE = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  const FILE_GAIN = COARSE ? 2.4 : 1.8;
+  let activeKind = "yt";     // qual tocador está em uso: "yt" ou "file"
+  let chosen = null;         // a música da vez
+  let fileEl = null;
+  let fileGain = null;
+  let fileLevel = 0;         // 0 a 1
+  let fileSrc = "";
+  let fileFallback = false;  // sem CORS: toca direto, sem amplificador
+
+  const isFile = (song) => Boolean(song && song.audioUrl);
+
+  function buildFile(withGraph) {
+    fileEl = new Audio();
+    if (withGraph) fileEl.crossOrigin = "anonymous";
+    fileEl.preload = "auto";
+    fileEl.setAttribute("playsinline", "");
+    fileEl.addEventListener("ended", () => nextSong());
+    fileEl.addEventListener("playing", () => { lastError = 0; updateButtons(); });
+    fileEl.addEventListener("pause", () => updateButtons());
+    fileEl.addEventListener("error", () => {
+      if (withGraph && !fileFallback) { // talvez o armazenamento não mande CORS: tenta tocar sem amplificador
+        fileFallback = true;
+        const src = fileSrc;
+        fileEl = null; fileGain = null; fileSrc = "";
+        buildFile(false);
+        fileLoad({ audioUrl: src }, true);
+        setFileLevel(fileLevel);
+        filePlay();
+        return;
+      }
+      lastError = -2;
+      nextSong(true);
+      updateButtons();
+    });
+    fileGain = null;
+    const ctx = withGraph ? audio() : null;
+    if (ctx) {
+      try {
+        const source = ctx.createMediaElementSource(fileEl);
+        fileGain = ctx.createGain();
+        const limiter = ctx.createDynamicsCompressor(); // segura os picos para o som não estourar
+        limiter.threshold.value = -8; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.2;
+        source.connect(fileGain).connect(limiter).connect(ctx.destination);
+      } catch (error) { fileGain = null; }
+    }
+    return fileEl;
+  }
+
+  function ensureFile() { return fileEl || buildFile(!fileFallback); }
+
+  function fileLoad(song, force) {
+    ensureFile();
+    if (fileSrc !== song.audioUrl) { fileSrc = song.audioUrl; fileEl.src = fileSrc; fileEl.load(); }
+    else if (force) { try { fileEl.currentTime = 0; } catch (error) { /* ignora */ } }
+  }
+
+  function setFileLevel(level) {
+    fileLevel = level;
+    if (fileGain) fileGain.gain.value = level * FILE_GAIN;
+    else if (fileEl) fileEl.volume = Math.max(0, Math.min(1, level));
+  }
+
+  function filePlay() {
+    if (!fileEl) return;
+    audio(); // acorda o contexto de áudio (precisa estar dentro do clique)
+    const attempt = fileEl.play();
+    if (attempt && attempt.catch) attempt.catch(() => updateButtons());
+  }
+
+  const pauseFile = () => { if (fileEl) { try { fileEl.pause(); } catch (error) { /* ignora */ } } };
+  const pauseYt = () => { if (player && playerReady) { try { player.pauseVideo(); } catch (error) { /* ignora */ } } };
+
   function startPlayback() {
-    if (!player || !playerReady || !enabled) return;
+    if (!enabled) return;
+    if (activeKind === "file") { ensureFile(); setFileLevel(revealed ? 1 : 0); filePlay(); return; }
+    if (!player || !playerReady) return;
     try {
       if (!revealed) player.mute();
       player.setVolume(revealed ? MUSIC_VOLUME : 0);
@@ -184,21 +260,71 @@
   }
 
   function nextSong(failed) {
-    if (!player || !playerReady) return;
     const song = pickSong();
     if (!song) return;
     if (failed && songs.length === 1) return; // a única música não toca: fica em silêncio
-    try { player.loadVideoById({ videoId: song.youtubeId, startSeconds: song.start || 0 }); } catch (error) { /* ignora */ }
+    playSong(song);
+  }
+
+  function playSong(song) {
+    chosen = song;
+    if (isFile(song)) {
+      pauseYt();
+      activeKind = "file";
+      fileLoad(song, true);
+      setFileLevel(revealed ? 1 : 0);
+      filePlay();
+      return;
+    }
+    pauseFile();
+    const wasFile = activeKind === "file";
+    activeKind = "yt";
+    const start = () => {
+      if (activeKind !== "yt" || chosen !== song) return;
+      try { player.loadVideoById({ videoId: song.youtubeId, startSeconds: song.start || 0 }); } catch (error) { /* ignora */ }
+      if (revealed && wasFile) fadeIn();
+    };
+    if (player && playerReady) start();
+    else ensurePlayer(song).then(start).catch(() => {});
+  }
+
+  /** Começa a música escolhida (sem som se a carta ainda não abriu). */
+  function beginSong() {
+    const song = chosen || pickSong();
+    chosen = song;
+    if (isFile(song)) {
+      activeKind = "file";
+      fileLoad(song);
+      setFileLevel(revealed ? fileLevel : 0);
+      filePlay();
+      return Promise.resolve();
+    }
+    activeKind = "yt";
+    return ensurePlayer(song).then(() => startPlayback());
   }
 
   let fading = false;
   // Garante o volume máximo configurado: o YouTube às vezes volta o volume para outro valor ao trocar de vídeo ou tirar o mudo.
   setInterval(() => {
-    if (!player || !playerReady || !revealed || !enabled || fading) return;
+    if (activeKind !== "yt" || !player || !playerReady || !revealed || !enabled || fading) return;
     try { if (player.getPlayerState() === 1 && !player.isMuted() && player.getVolume() < MUSIC_VOLUME) player.setVolume(MUSIC_VOLUME); } catch (error) { /* ignora */ }
   }, 2500);
 
   function fadeIn() {
+    if (activeKind === "file") {
+      if (!fileEl) return;
+      clearInterval(fadeTimer);
+      fading = true;
+      let level = 0;
+      setFileLevel(0);
+      const stepFile = 1 / (FADE_MS / 80);
+      fadeTimer = setInterval(() => {
+        level = Math.min(1, level + stepFile);
+        setFileLevel(level);
+        if (level >= 1) { clearInterval(fadeTimer); fading = false; }
+      }, 80);
+      return;
+    }
     if (!player || !playerReady) return;
     clearInterval(fadeTimer);
     fading = true;
@@ -217,6 +343,7 @@
     revealed = false;
     clearInterval(fadeTimer);
     fading = false;
+    pauseFile();
     if (player && playerReady) { try { player.pauseVideo(); player.mute(); } catch (error) { /* ignora */ } }
     updateButtons();
   }
@@ -224,17 +351,21 @@
   async function loadSongs(person) {
     const token = ++loadToken;
     songs = [];
+    chosen = null;
     try {
       const response = await fetch("/api/songs?person=" + encodeURIComponent(person.id), { headers: { Accept: "application/json" } });
       if (!response.ok) return;
       const data = await response.json();
       if (token !== loadToken) return;
-      songs = Array.isArray(data.songs) ? data.songs.filter((song) => /^[A-Za-z0-9_-]{11}$/.test(song.youtubeId)) : [];
+      songs = Array.isArray(data.songs) ? data.songs.filter((song) => (song.audioUrl ? /^https?:\/\//.test(song.audioUrl) : /^[A-Za-z0-9_-]{11}$/.test(song.youtubeId))) : [];
     } catch (error) { songs = []; }
     updateButtons();
     if (songs.length && enabled) {
       // Já deixa o player pronto, para o clique do "Abrir carta" só precisar dar o play.
       const first = pickSong();
+      chosen = first;
+      if (isFile(first)) { activeKind = "file"; try { fileLoad(first); setFileLevel(0); } catch (error) { /* ignora */ } return; }
+      activeKind = "yt";
       ensurePlayer(first).then(() => { if (player && playerReady && !wantPlay) { try { player.cueVideoById({ videoId: first.youtubeId, startSeconds: first.start || 0 }); } catch (error) { /* ignora */ } } }).catch(() => {});
     }
   }
@@ -259,6 +390,7 @@
   }
 
   function playing() {
+    if (activeKind === "file") return Boolean(fileEl && !fileEl.paused && !fileEl.ended && fileLevel > 0);
     try { return Boolean(player && playerReady && player.getPlayerState && player.getPlayerState() === 1 && !player.isMuted()); } catch (error) { return false; }
   }
 
@@ -268,7 +400,7 @@
     const hasMusic = songs.length > 0;
     const isPlaying = on && hasMusic && playing();
     dock.dataset.state = !on ? "off" : isPlaying ? "playing" : hasMusic && revealed ? "tap" : "idle";
-    toggle.querySelector(".sound-label").textContent = !on ? "Som desligado" : isPlaying ? "Tocando" : lastError && hasMusic && revealed ? "Vídeo bloqueado" : hasMusic && revealed ? "Tocar música" : "Som ligado";
+    toggle.querySelector(".sound-label").textContent = !on ? "Som desligado" : isPlaying ? "Tocando" : lastError && hasMusic && revealed ? (lastError === -2 ? "Arquivo com erro" : "Vídeo bloqueado") : hasMusic && revealed ? "Tocar música" : "Som ligado";
     toggle.setAttribute("aria-pressed", String(on));
     toggle.setAttribute("aria-label", !on ? "Ligar o som" : hasMusic && revealed && !isPlaying ? "Tocar a música" : "Desligar o som");
     skip.hidden = !(on && songs.length > 1 && revealed);
@@ -276,7 +408,7 @@
 
   function resumeMusic() {
     wantPlay = true;
-    ensurePlayer(pickSong()).then(() => { startPlayback(); fadeIn(); setTimeout(updateButtons, 900); setTimeout(updateButtons, 2200); }).catch(() => {});
+    beginSong().then(() => { startPlayback(); fadeIn(); setTimeout(updateButtons, 900); setTimeout(updateButtons, 2200); }).catch(() => {});
   }
 
   function onToggle() {
@@ -294,6 +426,8 @@
     writeOff(true);
     wantPlay = false;
     clearInterval(fadeTimer);
+    fading = false;
+    pauseFile();
     if (player && playerReady) { try { player.pauseVideo(); } catch (error) { /* ignora */ } }
     updateButtons();
   }
@@ -317,7 +451,7 @@
       audio();
       if (!enabled || !songs.length) return;
       wantPlay = true;
-      ensurePlayer(pickSong()).then(() => startPlayback()).catch(() => {});
+      beginSong().catch(() => {});
     },
     wrongAnswer() { play(["error"]); stopMusic(); },
     /** A carta abriu: acerto e música subindo aos poucos. */
@@ -326,7 +460,7 @@
       revealed = true;
       if (enabled && songs.length) {
         wantPlay = true;
-        ensurePlayer(pickSong()).then(() => { startPlayback(); fadeIn(); setTimeout(updateButtons, 900); setTimeout(updateButtons, 2200); }).catch(() => {});
+        beginSong().then(() => { startPlayback(); fadeIn(); setTimeout(updateButtons, 900); setTimeout(updateButtons, 2200); }).catch(() => {});
       }
       updateButtons();
     },
@@ -339,5 +473,5 @@
     get enabled() { return enabled; }
   };
   window.CardSound = api;
-  window.addEventListener("pagehide", () => { try { if (player && playerReady) player.pauseVideo(); } catch (error) { /* ignora */ } });
+  window.addEventListener("pagehide", () => { pauseFile(); try { if (player && playerReady) player.pauseVideo(); } catch (error) { /* ignora */ } });
 })();

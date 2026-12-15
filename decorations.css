@@ -112,3 +112,5 @@
 #siteEditorDock .editor-song-list button { min-height: 28px; padding: 0 8px; font-size: 12px; }
 #songStatus { color: #4a3aa7; font-weight: 700; }
 @media (max-width: 700px) { .editor-songs-body { grid-template-columns: 1fr; } }
+
+.editor-song-file { grid-column: 1 / -1; justify-self: start; }
