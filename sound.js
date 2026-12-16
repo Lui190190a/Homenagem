@@ -381,7 +381,7 @@
     dock.hidden = true;
     dock.innerHTML =
       '<button class="sound-button" id="soundToggle" type="button"><span class="sound-icon" aria-hidden="true"></span><span class="sound-label"></span></button>' +
-      '<button class="sound-button sound-skip" id="soundSkip" type="button" aria-label="Trocar de música" title="Trocar de música" hidden><span aria-hidden="true">⏭</span></button>';
+      '<button class="sound-button sound-skip" id="soundSkip" type="button" aria-label="Trocar de música" title="Trocar de música" hidden><span aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></svg></span></button>';
     document.body.appendChild(dock);
     toggle = dock.querySelector("#soundToggle");
     skip = dock.querySelector("#soundSkip");

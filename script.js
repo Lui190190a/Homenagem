@@ -28,7 +28,7 @@ function renderPeople() {
       <span class="env-letter-clip" aria-hidden="true"><span class="env-letter"><span class="env-letter-to">Para ${escapeHtml(person.name)}</span></span></span>
       <svg class="env-folds" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 50 0 100 100"/></svg>
       <span class="env-content">${label}<h3>${escapeHtml(person.name)}</h3>${subtitle}${note}</span>
-      <span class="env-open" aria-hidden="true">↗</span>
+      <span class="env-open" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span>
       ${window.CardDecor ? window.CardDecor.envelope(person) : ""}
       <span class="env-stamps" aria-hidden="true">${icons.stamps.map((icon) => `<span class="env-stamp">${icon}</span>`).join("")}</span>
       <span class="env-flap" aria-hidden="true">

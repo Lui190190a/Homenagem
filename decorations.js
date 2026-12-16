@@ -220,7 +220,7 @@
     const handle = document.createElement("button");
     handle.type = "button";
     handle.className = "site-sticker-rotate";
-    handle.textContent = "↻";
+    handle.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>';
     handle.setAttribute("aria-label", "Arraste para girar a figurinha");
     handle.title = "Arraste para girar";
     handle.style.zIndex = String((item.layer === "behind" ? 1 : 10) + item.zIndex + 100);
@@ -654,7 +654,8 @@
         link.href = song.audioUrl || "https://www.youtube.com/watch?v=" + encodeURIComponent(song.youtubeId);
         link.target = "_blank";
         link.rel = "noopener";
-        link.textContent = (song.audioUrl ? "♫ " : "") + (song.title || song.youtubeId || "música");
+        link.textContent = song.title || song.youtubeId || "música";
+        if (song.audioUrl) { const note = document.createElement("span"); note.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'; note.setAttribute("title", "arquivo de áudio"); link.prepend(note.firstChild, " "); }
         const remove = document.createElement("button");
         remove.type = "button";
         remove.textContent = "Remover";

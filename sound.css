@@ -60,3 +60,4 @@
   .sound-label { display: none; }
   .sound-button { padding: 0 12px; }
 }
+.sound-skip .ui-icon { width: 18px; height: 18px; vertical-align: 0; }

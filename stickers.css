@@ -30,3 +30,6 @@ body{background-color:var(--bg);background-image:linear-gradient(rgba(120,104,16
 .empty-layers{border-color:rgba(37,31,51,.3)}
 input[type=number],.small-select{background:#fff;color:#251f33}
 .cut-tools button{padding:8px 2px;font-size:12px}
+.ui-icon{width:1.1em;height:1.1em;flex:none;vertical-align:-.17em}
+.brand-mark .ui-icon{width:18px;height:18px;vertical-align:0}
+.history-button .ui-icon{width:18px;height:18px;vertical-align:-4px}

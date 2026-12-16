@@ -114,3 +114,5 @@
 @media (max-width: 700px) { .editor-songs-body { grid-template-columns: 1fr; } }
 
 .editor-song-file { grid-column: 1 / -1; justify-self: start; }
+.site-sticker-rotate .ui-icon { width: 18px; height: 18px; vertical-align: 0; }
+.editor-song-list .ui-icon { width: 14px; height: 14px; vertical-align: -2px; }

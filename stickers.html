@@ -15,7 +15,7 @@
 <body>
   <main class="app">
     <header class="topbar">
-      <div class="brand-cluster"><a class="brand" href="/"><div class="brand-mark">✳</div><span>Oficina de Figurinhas</span></a><a class="home-link" href="/">Voltar às cartas</a></div>
+      <div class="brand-cluster"><a class="brand" href="/"><div class="brand-mark"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v12"/><path d="M17.196 9 6.804 15"/><path d="m6.804 9 10.392 6"/></svg></div><span>Oficina de Figurinhas</span></a><a class="home-link" href="/">Voltar às cartas</a></div>
       <div class="top-actions"><button class="secondary" id="openProject">Abrir projeto</button><button class="secondary" id="saveProject">Salvar projeto</button><button class="secondary" id="exportLight" title="PNG menor, ideal para colocar no site">PNG leve para o site</button><button class="primary" id="exportPng">Baixar PNG</button></div>
     </header>
     <div class="workspace">
@@ -28,14 +28,14 @@
         <p class="hint" style="margin-top:13px">Arraste no quadro para posicionar. Clique para escolher.</p>
       </aside>
       <section class="stage-wrap">
-        <div class="stage-toolbar"><span id="selectionLabel">Quadro de composição</span><div class="stage-actions"><button class="quiet history-button" id="undoAction" title="Desfazer edição" disabled>↶</button><button class="quiet history-button" id="redoAction" title="Refazer edição" disabled>↷</button><button class="quiet" id="sendBack" title="Enviar para trás">↓ Camada</button><button class="quiet" id="bringFront" title="Trazer para frente">↑ Camada</button><button class="quiet" id="deleteLayer" title="Remover figurinha">Excluir</button></div></div>
+        <div class="stage-toolbar"><span id="selectionLabel">Quadro de composição</span><div class="stage-actions"><button class="quiet history-button" id="undoAction" title="Desfazer edição" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg></button><button class="quiet history-button" id="redoAction" title="Refazer edição" disabled><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg></button><button class="quiet" id="sendBack" title="Enviar para trás"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg> Camada</button><button class="quiet" id="bringFront" title="Trazer para frente"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> Camada</button><button class="quiet" id="deleteLayer" title="Remover figurinha">Excluir</button></div></div>
         <div class="stage-area"><div class="canvas-shell" id="canvasShell"><canvas id="stage" width="900" height="620"></canvas><div class="stage-hint" id="stageHint">Adicione uma imagem para começar</div></div></div>
         <div class="footer-note"><span>Arraste para mover. Com zoom, arraste o espaço vazio para percorrer o quadro.</span><span id="draftState">Os projetos ficam somente neste aparelho</span></div>
       </section>
       <aside class="inspector">
         <section class="prop-section">
           <div class="section-title">Recorte de fundo</div>
-          <button id="pickBg" class="remove-bg wide">◉ &nbsp;Selecionar cor do fundo</button>
+          <button id="pickBg" class="remove-bg wide"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg> Selecionar cor do fundo</button>
           <p class="hint">Clique numa parte do fundo que toque a borda da imagem.</p>
           <div class="cut-tools"><button class="secondary is-selected" id="moveMode" type="button">Mover</button><button class="secondary" id="eraseMode" type="button">Apagar</button><button class="secondary" id="restoreMode" type="button">Restaurar</button></div>
           <div class="prop-row"><label for="brushSize">Pincel</label><span class="value" id="brushValue">24 px</span></div>
@@ -66,7 +66,7 @@
           <input type="range" id="scale" min="10" max="250" value="100">
           <div class="prop-row"><label for="rotation">Rotação</label><span class="value" id="rotationValue">0°</span></div>
           <input type="range" id="rotation" min="-180" max="180" value="0">
-          <div class="action-grid"><button class="secondary" id="flipH">↔ Espelhar</button><button class="secondary" id="resetTransform">Centralizar</button></div>
+          <div class="action-grid"><button class="secondary" id="flipH"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg> Espelhar</button><button class="secondary" id="resetTransform">Centralizar</button></div>
           <p class="hint">O PNG é transparente. O projeto fica salvo neste aparelho.</p>
         </section>
       </aside>

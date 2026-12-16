@@ -146,3 +146,10 @@ body { background: var(--folha); }
   .paper-front { transform: translate(-28px, 44px) rotate(-5deg); }
   .home-footer { font-size: 13px; }
 }
+
+/* ícones de interface (SVG no lugar de setas/símbolos de texto) */
+.ui-icon { width: 1em; height: 1em; flex: none; vertical-align: -.14em; }
+.scroll-cue-icon { display: inline-grid; place-items: center; }
+.scroll-cue-icon .ui-icon { width: 20px; height: 20px; }
+.env-open .ui-icon { width: 18px; height: 18px; vertical-align: 0; }
+.chat-jump .ui-icon { width: 14px; height: 14px; }

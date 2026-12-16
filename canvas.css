@@ -87,7 +87,8 @@ html.canvas-locked, html.canvas-locked body { overflow: hidden; }
 .keyboard-cursor { position: absolute; z-index: 5; width: 22px; height: 22px; background: #fff3b0; border: 3px solid var(--grafite); border-radius: 50%; box-shadow: 0 0 0 2px #fff; transform: translate(-50%, -50%); }
 .keyboard-cursor[hidden], .drawing-cursor[hidden] { display: none; }
 .remote-cursor { position: absolute; display: flex; align-items: flex-start; gap: 3px; max-width: 95%; transform: translate(-2px, -2px); transition: left .1s linear, top .1s linear; }
-.remote-cursor-arrow { color: var(--cursor-color, #f5c08f); font-size: 21px; line-height: 1; text-shadow: 0 0 2px var(--grafite), 0 1px 2px rgba(0, 0, 0, .4); }
+.remote-cursor-arrow { display: block; color: var(--cursor-color, #f5c08f); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .35)); }
+.remote-cursor-shape { display: block; width: 20px; height: 20px; fill: currentColor; stroke: var(--grafite); stroke-width: 1.8; stroke-linejoin: round; }
 .remote-cursor-label { max-width: 180px; margin-top: 11px; padding: 3px 8px; overflow: hidden; color: var(--grafite); background: #f5eedc; border: 2px solid var(--grafite); border-radius: 999px; font: 600 13px/1.3 var(--display); text-overflow: ellipsis; white-space: nowrap; }
 .drawing-cursor { position: absolute; z-index: 6; display: grid; place-items: center; transform: translate(-50%, -50%); pointer-events: none; }
 .drawing-cursor-mark { display: block; width: max(12px, var(--brush-size, 5px)); height: max(12px, var(--brush-size, 5px)); border: 2px solid var(--brush-color, #251f33); border-radius: 50%; outline: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 2px rgba(37, 31, 51, .72); }
