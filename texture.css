@@ -77,3 +77,42 @@
 @media (max-width: 620px) {
   .canvas-workspace:not(.is-expanded)::before, .canvas-workspace:not(.is-expanded)::after { width: 64px; height: 20px; top: -10px; }
 }
+
+
+/* ---------- Uma textura de papel para cada carta ---------- */
+:root {
+  --t-aquarela: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.03' numOctaves='4' seed='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .32 0 0 0 0 .62 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  --t-kraft-pintas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='k' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .1 9 0 0 0 -5.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E");
+  --t-kraft-fibra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.015 .5' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .26 0 0 0 0 .12 0 0 0 .4 -.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --t-estatica: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='t' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='1' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .12 0 0 0 0 .2 0 0 0 .55 -.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
+}
+/* Madu: papel de aquarela, com manchas frias de tinta */
+.person-card.envelope[data-person-id="cosmos"]::after { background-image: var(--t-aquarela), var(--grao); background-size: 320px 320px, 180px 180px; opacity: .8; }
+/* Luis Miguel: papel cartão com trama de fibra de carbono e um reflexo de verniz */
+.person-card.envelope[data-person-id="arcade"]::after {
+  background-image: linear-gradient(112deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, .42) 44%, rgba(255, 255, 255, 0) 54%), repeating-linear-gradient(45deg, rgba(37, 31, 51, .09) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, rgba(37, 31, 51, .06) 0 2px, transparent 2px 6px);
+  background-size: auto; opacity: 1;
+}
+/* Gustavo: tela de terminal, com linhas de varredura */
+.person-card.envelope[data-person-id="pessoa-03"]::after {
+  background-image: repeating-linear-gradient(0deg, rgba(20, 60, 20, .1) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, rgba(255, 255, 255, 0) 55%, rgba(20, 50, 20, .14) 100%), var(--grao);
+  background-size: auto, auto, 180px 180px; opacity: 1;
+}
+/* Isaque: papel de foto, liso e brilhante */
+.person-card.envelope[data-person-id="pessoa-04"]::after {
+  background-image: linear-gradient(118deg, rgba(255, 255, 255, 0) 28%, rgba(255, 255, 255, .5) 40%, rgba(255, 255, 255, 0) 52%), linear-gradient(118deg, rgba(255, 255, 255, 0) 62%, rgba(255, 255, 255, .26) 68%, rgba(255, 255, 255, 0) 76%);
+  background-size: auto; opacity: 1;
+}
+/* Ronaldo: chuvisco de TV antiga */
+.person-card.envelope[data-person-id="pessoa-05"]::after { background-image: var(--t-estatica), repeating-linear-gradient(0deg, rgba(37, 31, 51, .06) 0 1px, transparent 1px 4px); background-size: 160px 160px, auto; opacity: .85; }
+/* Paulo: papel de jornal/mangá, amarelado e fibroso */
+.person-card.envelope[data-person-id="pessoa-06"]::after { background-image: linear-gradient(rgba(160, 110, 20, .1), rgba(160, 110, 20, .1)), var(--grao), var(--fibra); background-size: auto, 140px 140px, 200px 200px; opacity: 1; }
+/* Samuel: tecido de linho, com trama cruzada */
+.person-card.envelope[data-person-id="pessoa-07"]::after {
+  background-image: repeating-linear-gradient(0deg, rgba(37, 31, 51, .09) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(37, 31, 51, .08) 0 1px, transparent 1px 3px), var(--grao);
+  background-size: auto, auto, 180px 180px; opacity: .9;
+}
+/* Lucas: papel kraft reciclado, com pintinhas e fibra marrom */
+.person-card.envelope[data-person-id="pessoa-08"]::after { background-image: var(--t-kraft-pintas), var(--t-kraft-fibra), var(--grao); background-size: 200px 200px, 260px 260px, 180px 180px; opacity: .95; }
+/* Davi: sem textura, o envelope é quase transparente */
+.person-card.envelope[data-person-id="pessoa-09"]::after { opacity: .25; }
