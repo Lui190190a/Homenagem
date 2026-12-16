@@ -54,3 +54,26 @@
 
 /* Folha da capa (papel pautado e bilhete amarelo da home) */
 .paper-front, .paper-back { background-image: var(--grao), var(--fibra); background-size: 180px 180px, 260px 260px; }
+
+/* ---------- Mural ---------- */
+/* O painel escuro ganha o mesmo grão do papel, bem fraco, e o quadro ganha duas fitas adesivas nos cantos */
+.canvas-workspace { position: relative; background-image: var(--grao); background-size: 180px 180px; }
+.canvas-workspace:not(.is-expanded)::before,
+.canvas-workspace:not(.is-expanded)::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: -13px;
+  width: 92px;
+  height: 26px;
+  background: rgba(245, 192, 143, .82);
+  border: 1px solid rgba(37, 31, 51, .35);
+  box-shadow: 0 2px 0 rgba(37, 31, 51, .12);
+  pointer-events: none;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .22) 0 2px, transparent 2px 8px);
+}
+.canvas-workspace:not(.is-expanded)::before { left: 26px; transform: rotate(-4deg); }
+.canvas-workspace:not(.is-expanded)::after { right: 26px; transform: rotate(3deg); }
+@media (max-width: 620px) {
+  .canvas-workspace:not(.is-expanded)::before, .canvas-workspace:not(.is-expanded)::after { width: 64px; height: 20px; top: -10px; }
+}
