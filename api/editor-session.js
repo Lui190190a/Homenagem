@@ -60,6 +60,11 @@ module.exports = async function handler(request, response) {
       return response.status(401).json({ error: "Senha incorreta." });
     }
 
+    // Acertou: zera a contagem desse visitante, para entrar várias vezes não bloquear a própria pessoa.
+    try {
+      await supabaseRequest("site_editor_login_windows?client_key=eq." + encodeURIComponent(clientKey), { method: "DELETE", headers: { Prefer: "return=minimal" } });
+    } catch (error) { console.error("limpar tentativas falhou:", error); }
+
     const session = createSession();
     setSessionCookie(response, session.token, session.maxAge);
     return response.status(200).json({ authenticated: true });
