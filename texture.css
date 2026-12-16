@@ -1,0 +1,56 @@
+/*
+  TEXTURAS
+  Papel com fibra (ruído SVG, sem imagem de fora), luz suave nos envelopes e selo com brilho.
+  Fica por último de propósito: só acrescenta camadas, não troca as cores de cada carta.
+*/
+:root {
+  --grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .16 0 0 0 0 .1 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --fibra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .6' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .22 0 0 0 0 .14 0 0 0 .16 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+
+/* Envelopes: fibra de papel, luz vinda de cima à esquerda e borda levantada */
+.person-card.envelope::before,
+.person-card.envelope::after {
+  display: block;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.person-card.envelope::before {
+  z-index: 1;
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, 0) 38%),
+    linear-gradient(to top, rgba(37, 31, 51, .09), rgba(37, 31, 51, 0) 30%);
+}
+.person-card.envelope::after {
+  z-index: 1;
+  background-image: var(--grao), var(--fibra);
+  background-size: 180px 180px, 260px 260px;
+  opacity: .6;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .28), inset 0 -3px 0 rgba(37, 31, 51, .07);
+}
+
+/* Selo de cera: brilho no canto e sombra por baixo */
+.env-seal {
+  background-image: radial-gradient(circle at 30% 26%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 46%), radial-gradient(circle at 70% 80%, rgba(0, 0, 0, .22), rgba(0, 0, 0, 0) 55%);
+  box-shadow: 3px 3px 0 var(--grafite), inset 0 0 0 3px rgba(255, 255, 255, .22), inset 0 -3px 5px rgba(0, 0, 0, .25);
+}
+
+/* Folhas do caderno (portão e carta): papel com grão, pauta e um tom quente nas bordas */
+.gate-sheet,
+.notebook-paper {
+  background-image:
+    var(--grao),
+    var(--fibra),
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--line) - 1px), rgba(74, 58, 167, .15) calc(var(--line) - 1px) var(--line));
+  background-size: 180px 180px, 260px 260px, auto;
+}
+.gate-sheet { box-shadow: 10px 10px 0 var(--grafite), inset 0 0 70px rgba(245, 192, 143, .16); }
+.notebook-paper { box-shadow: 10px 10px 0 var(--grafite), inset 0 0 90px rgba(245, 192, 143, .16); }
+@media (max-width: 620px) {
+  .gate-sheet, .notebook-paper { box-shadow: 6px 6px 0 var(--grafite), inset 0 0 50px rgba(245, 192, 143, .14); }
+}
+
+/* Folha da capa (papel pautado e bilhete amarelo da home) */
+.paper-front, .paper-back { background-image: var(--grao), var(--fibra); background-size: 180px 180px, 260px 260px; }
