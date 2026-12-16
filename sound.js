@@ -177,6 +177,8 @@
   // ---- Música em arquivo (MP3 etc.): toca por um amplificador, então pode passar do volume do arquivo.
   const COARSE = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
   const FILE_GAIN = COARSE ? 2.4 : 1.8;
+  const songVol = () => Math.max(0.1, Math.min(1.5, ((chosen && Number(chosen.volume)) || 100) / 100)); // ajuste de volume por música (editor)
+  const ytMax = () => Math.max(5, Math.min(100, Math.round(MUSIC_VOLUME * songVol())));
   let activeKind = "yt";     // qual tocador está em uso: "yt" ou "file"
   let chosen = null;         // a música da vez
   let fileEl = null;
@@ -234,8 +236,8 @@
 
   function setFileLevel(level) {
     fileLevel = level;
-    if (fileGain) fileGain.gain.value = level * FILE_GAIN;
-    else if (fileEl) fileEl.volume = Math.max(0, Math.min(1, level));
+    if (fileGain) fileGain.gain.value = level * FILE_GAIN * songVol();
+    else if (fileEl) fileEl.volume = Math.max(0, Math.min(1, level * Math.min(1, songVol())));
   }
 
   function filePlay() {
@@ -254,7 +256,7 @@
     if (!player || !playerReady) return;
     try {
       if (!revealed) player.mute();
-      player.setVolume(revealed ? MUSIC_VOLUME : 0);
+      player.setVolume(revealed ? ytMax() : 0);
       player.playVideo();
     } catch (error) { /* o player pode ainda não estar pronto */ }
   }
@@ -307,7 +309,7 @@
   // Garante o volume máximo configurado: o YouTube às vezes volta o volume para outro valor ao trocar de vídeo ou tirar o mudo.
   setInterval(() => {
     if (activeKind !== "yt" || !player || !playerReady || !revealed || !enabled || fading) return;
-    try { if (player.getPlayerState() === 1 && !player.isMuted() && player.getVolume() < MUSIC_VOLUME) player.setVolume(MUSIC_VOLUME); } catch (error) { /* ignora */ }
+    try { if (player.getPlayerState() === 1 && !player.isMuted() && player.getVolume() < ytMax()) player.setVolume(ytMax()); } catch (error) { /* ignora */ }
   }, 2500);
 
   function fadeIn() {
@@ -330,11 +332,12 @@
     fading = true;
     let volume = 0;
     try { player.unMute(); player.setVolume(0); } catch (error) { fading = false; return; }
-    const step = MUSIC_VOLUME / (FADE_MS / 80);
+    const top = ytMax();
+    const step = top / (FADE_MS / 80);
     fadeTimer = setInterval(() => {
-      volume = Math.min(MUSIC_VOLUME, volume + step);
+      volume = Math.min(top, volume + step);
       try { player.setVolume(Math.round(volume)); } catch (error) { clearInterval(fadeTimer); fading = false; }
-      if (volume >= MUSIC_VOLUME) { clearInterval(fadeTimer); fading = false; }
+      if (volume >= top) { clearInterval(fadeTimer); fading = false; }
     }, 80);
   }
 

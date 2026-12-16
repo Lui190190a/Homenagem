@@ -660,7 +660,14 @@
         remove.type = "button";
         remove.textContent = "Remover";
         remove.onclick = () => removeSong(song.id);
-        item.append(link, remove);
+        const vol = document.createElement("input");
+        vol.type = "range"; vol.min = "20"; vol.max = "150"; vol.step = "5";
+        vol.value = String(song.volume || 100);
+        vol.setAttribute("aria-label", "Volume desta música");
+        vol.title = "Volume desta música: " + vol.value + "%";
+        vol.oninput = () => { vol.title = "Volume desta música: " + vol.value + "%"; songStatus("Volume " + vol.value + "% (solte para salvar)"); };
+        vol.onchange = () => setSongVolume(song.id, vol.value);
+        item.append(link, vol, remove);
         return item;
       }));
       songStatus(data.songs.length ? "" : "Nenhuma música ainda: essa carta fica sem trilha.");
@@ -727,6 +734,14 @@
       } catch (error) { songStatus(error.message); break; }
     }
     if (person !== "all") loadSongs();
+  }
+
+  async function setSongVolume(id, volume) {
+    try {
+      const response = await fetch("/api/songs", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, volume: Number(volume) }) });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Não foi possível salvar o volume.");
+      songStatus("Volume salvo: " + volume + "% (vale para esta música em todas as cartas).");
+    } catch (error) { songStatus(error.message); }
   }
 
   async function removeSong(id) {

@@ -116,3 +116,6 @@
 .editor-song-file { grid-column: 1 / -1; justify-self: start; }
 .site-sticker-rotate .ui-icon { width: 18px; height: 18px; vertical-align: 0; }
 .editor-song-list .ui-icon { width: 14px; height: 14px; vertical-align: -2px; }
+
+.editor-song-list input[type=range] { width: 90px; flex: none; accent-color: #4a3aa7; }
+.editor-song-list a { flex: 1; min-width: 0; }

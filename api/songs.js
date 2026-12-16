@@ -67,11 +67,11 @@ module.exports = async function handler(request, response) {
     const personId = query.get("person");
     if (!validPerson(personId)) return response.status(400).json({ error: "Pessoa inválida." });
     try {
-      const rows = await supabaseRequest("site_letter_songs?select=id,youtube_id,audio_path,title,start_seconds&person_id=eq." + encodeURIComponent(personId) + "&order=created_at.asc");
+      const rows = await supabaseRequest("site_letter_songs?select=id,youtube_id,audio_path,title,start_seconds,volume&person_id=eq." + encodeURIComponent(personId) + "&order=created_at.asc");
       const editorView = query.get("editor") === "1" && await hasEditorSession(request);
       response.setHeader("Cache-Control", editorView ? "no-store" : "public, max-age=0, s-maxage=30, stale-while-revalidate=300");
       return response.status(200).json({
-        songs: rows.map((row) => ({ id: row.id, youtubeId: row.youtube_id || null, audioUrl: row.audio_path ? audioUrl(row.audio_path) : null, title: row.title, start: row.start_seconds }))
+        songs: rows.map((row) => ({ id: row.id, youtubeId: row.youtube_id || null, audioUrl: row.audio_path ? audioUrl(row.audio_path) : null, title: row.title, start: row.start_seconds, volume: row.volume || 100 }))
       });
     } catch (error) {
       console.error("GET /api/songs failed:", error);
@@ -81,8 +81,8 @@ module.exports = async function handler(request, response) {
   }
 
   response.setHeader("Cache-Control", "no-store");
-  if (!["POST", "DELETE"].includes(request.method)) {
-    response.setHeader("Allow", "GET, POST, DELETE");
+  if (!["POST", "DELETE", "PATCH"].includes(request.method)) {
+    response.setHeader("Allow", "GET, POST, PATCH, DELETE");
     return response.status(405).json({ error: "Método não permitido." });
   }
   if (!sameOrigin(request)) return response.status(403).json({ error: "Origem inválida." });
@@ -90,6 +90,17 @@ module.exports = async function handler(request, response) {
 
   try {
     const input = request.body || {};
+    if (request.method === "PATCH") {
+      if (!validId(input.id)) return response.status(400).json({ error: "Música inválida." });
+      const volume = Math.round(Number(input.volume));
+      if (!Number.isFinite(volume) || volume < 10 || volume > 150) return response.status(400).json({ error: "Volume entre 10 e 150." });
+      const found = await supabaseRequest("site_letter_songs?select=id,audio_path&id=eq." + encodeURIComponent(input.id) + "&limit=1");
+      if (!found.length) return response.status(404).json({ error: "Música não encontrada." });
+      // o mesmo arquivo em várias cartas fica com o mesmo volume
+      const where = found[0].audio_path ? "audio_path=eq." + encodeURIComponent(found[0].audio_path) : "id=eq." + encodeURIComponent(input.id);
+      await supabaseRequest("site_letter_songs?" + where, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ volume }) });
+      return response.status(200).json({ volume });
+    }
     if (request.method === "POST" && typeof input.audioPath === "string") {
       const forAllAudio = input.personId === "all";
       if (!forAllAudio && !validPerson(input.personId)) return response.status(400).json({ error: "Escolha a pessoa." });
